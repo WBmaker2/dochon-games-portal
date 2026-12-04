@@ -23,6 +23,8 @@ import MicroKartHowToPlayModal from './MicroKartHowToPlayModal';
 import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
+import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
   Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
   Sparkles, Play, Users, Globe, Copy, Check, LogOut,
@@ -80,9 +82,9 @@ export default function MicroKartGame({ onScoreSubmitted }) {
   });
 
   // P2P Multiplayer State
-  const [p2pSubtab, setP2pSubtab] = useState('CREATE'); // 'CREATE' | 'JOIN'
+  const [p2pSubtab, setP2pSubtab] = useState(() => (readRoomInviteCode() ? 'JOIN' : 'CREATE')); // 'CREATE' | 'JOIN'
   const [p2pCode, setP2pCode] = useState(() => MicroKartNetworkManager.generateRandomCode());
-  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState(() => readRoomInviteCode());
   const [p2pName, setP2pName] = useState('');
   const [p2pIsHost, setP2pIsHost] = useState(false);
   const [p2pPlayers, setP2pPlayers] = useState([]);
@@ -91,9 +93,15 @@ export default function MicroKartGame({ onScoreSubmitted }) {
   const [p2pError, setP2pError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
 
+  useEffect(() => {
+    if (readRoomInviteCode()) {
+      setPlayMode('P2P');
+    }
+  }, []);
+
   // Results & Leaderboard Submission State
   const [gameResult, setGameResult] = useState(null);
-  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'microkart', score: gameResult.totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'microkart', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
   const [isSubmittingScore, setIsSubmittingScore] = useState(false);
   const [isScoreSubmitted, setIsScoreSubmitted] = useState(false);
 
@@ -945,6 +953,12 @@ export default function MicroKartGame({ onScoreSubmitted }) {
                         </button>
                       </div>
 
+                      <MultiplayerRoomBrowser
+                        gameId="microkart"
+                        roomCode={p2pCode}
+                        showInviteCopy={true}
+                      />
+
                       {p2pPlayers.length === 0 ? (
                         <button
                           onClick={handleCreateRoom}
@@ -980,6 +994,12 @@ export default function MicroKartGame({ onScoreSubmitted }) {
 
                   {p2pSubtab === 'JOIN' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <MultiplayerRoomBrowser
+                        gameId="microkart"
+                        signaling={microKartNet.signaling}
+                        showRoomList={true}
+                        onSelectRoom={(code) => setJoinCodeInput(code)}
+                      />
                       <input
                         type="text"
                         value={joinCodeInput}

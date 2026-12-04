@@ -25,6 +25,8 @@ import { SchoolTagNetworkManager } from './schoolTagNetwork';
 import SchoolTagHowToPlayModal from './SchoolTagHowToPlayModal';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
+import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
   Volume2,
   VolumeX,
@@ -46,8 +48,8 @@ import './schooltag.css';
 
 export default function SchoolTagGame({ onScoreSubmitted }) {
   // Game States
-  const [gameState, setGameState] = useState(GAME_STATES.MENU);
-  const [gameMode, setGameMode] = useState('SINGLE'); // 'SINGLE' or 'MULTI'
+  const [gameState, setGameState] = useState(() => (readRoomInviteCode() ? GAME_STATES.LOBBY : GAME_STATES.MENU));
+  const [gameMode, setGameMode] = useState(() => (readRoomInviteCode() ? 'MULTI' : 'SINGLE')); // 'SINGLE' or 'MULTI'
   const [isMuted, setIsMuted] = useState(false);
   const { muted: globalMuted } = useGlobalMuted();
   useEffect(() => {
@@ -81,13 +83,14 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
   const [isScoreSubmitted, setIsScoreSubmitted] = useState(false);
 
   // P2P Multi Room States
-  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [roomCodeInput, setRoomCodeInput] = useState(() => readRoomInviteCode());
   const [currentRoomCode, setCurrentRoomCode] = useState('');
   const [lobbyPlayers, setLobbyPlayers] = useState([]);
   const [networkError, setNetworkError] = useState('');
   const [connectionStatus, setConnectionStatus] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [networkReady, setNetworkReady] = useState(false);
 
   // Refs for Animation Loop & Persistent Game Entities
   const canvasRef = useRef(null);
@@ -116,6 +119,7 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
   // Initialize Network Manager on Mount
   useEffect(() => {
     networkRef.current = new SchoolTagNetworkManager();
+    setNetworkReady(true);
 
     networkRef.current.onConnectionStatus = (statusMsg) => {
       setConnectionStatus(statusMsg);
@@ -1358,6 +1362,14 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
 
               {!currentRoomCode ? (
                 <div style={{ margin: '16px 0' }}>
+                  <div style={{ marginBottom: '12px' }}>
+                    <MultiplayerRoomBrowser
+                      gameId="schooltag"
+                      signaling={networkReady ? networkRef.current?.signaling : null}
+                      showRoomList={true}
+                      onSelectRoom={(code) => setRoomCodeInput(code)}
+                    />
+                  </div>
                   <p className="schooltag-card-desc">친구의 4자리 방 번호를 입력하세요.</p>
                   <input
                     type="text"
@@ -1429,6 +1441,14 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
                   >
                     <div style={{ fontSize: '0.9rem', color: '#cbd5e1', fontWeight: '700', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
                       <span>📢 친구들에게 아래 4자리 번호를 알려주세요!</span>
+                    </div>
+
+                    <div style={{ marginBottom: '10px' }}>
+                      <MultiplayerRoomBrowser
+                        gameId="schooltag"
+                        roomCode={currentRoomCode}
+                        showInviteCopy={true}
+                      />
                     </div>
 
                     {/* 4자리 개별 거대 네온 디지털 번호 카드 */}

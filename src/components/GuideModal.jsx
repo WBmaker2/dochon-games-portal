@@ -5,11 +5,8 @@ import {
   Smartphone, 
   Trophy, 
   Gamepad2, 
-  Sparkles, 
   Volume2, 
-  RotateCcw, 
   CheckCircle2, 
-  Monitor, 
   Lightbulb, 
   ShieldCheck 
 } from 'lucide-react';

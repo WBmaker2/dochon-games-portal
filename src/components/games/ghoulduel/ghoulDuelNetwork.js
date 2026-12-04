@@ -4,56 +4,14 @@
 // v6: Native W3C RTCPeerConnection with Automatic Seamless HTTPS/WSS Relay Fallback
 
 import { FirebaseSignaling } from '../../../utils/firebaseSignaling';
-
-// Robust Multi-tier ICE Servers: Google, Cloudflare, Twilio STUN + Metered Ports 80/443 TURN
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
-  { urls: 'stun:stun3.l.google.com:19302' },
-  { urls: 'stun:stun4.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  { urls: 'stun:global.stun.twilio.com:3478' },
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  {
-    urls: 'turn:global.relay.metered.ca:80',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:443',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:80',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:443',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  }
-];
-
-const RTC_CONFIG = {
-  iceServers: ICE_SERVERS,
-  iceCandidatePoolSize: 2
-};
+import {
+  RTC_CONFIG,
+  P2P_HANDSHAKE_TIMEOUT_MS as P2P_FALLBACK_TIMEOUT_MS,
+  generateRoomCode,
+  sanitizeRoomCode
+} from '../../../utils/hybridNetworkBase';
 
 const CONNECTION_TIMEOUT_MS = 14000; // 14s total timeout limit
-const P2P_FALLBACK_TIMEOUT_MS = 4000; // 4s before switching to Relay Fallback
 const RELAY_THROTTLE_MS = 100; // 10Hz throttle for relay in-game updates (300KB/match)
 
 export class GhoulDuelNetworkManager {
@@ -90,16 +48,12 @@ export class GhoulDuelNetworkManager {
     this.onGuestInput = null;
   }
 
-  // Generate a random 4-digit numeric room code (e.g. 1000 ~ 9999)
   static generateRandomCode() {
-    return String(Math.floor(1000 + Math.random() * 9000));
+    return generateRoomCode();
   }
 
-  // Sanitize any input code to strict 4 digits (e.g. " 12 34 " -> "1234")
   static sanitizeCode(rawCode) {
-    const digitsOnly = String(rawCode || '').replace(/[^0-9]/g, '');
-    if (!digitsOnly) return '0000';
-    return digitsOnly.padStart(4, '0').slice(0, 4);
+    return sanitizeRoomCode(rawCode, '0000');
   }
 
   // Emit a user-facing connection status message

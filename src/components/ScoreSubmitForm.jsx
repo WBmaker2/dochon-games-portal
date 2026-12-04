@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 /**
  * Presentational shared score-submit form, driven by useScoreSubmit.

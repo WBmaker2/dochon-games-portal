@@ -1,20 +1,38 @@
-import React, { useState, useEffect } from 'react';
-import { getLeaderboardFromDB, updateScoreInDB, deleteScoreFromDB, deduplicateLeaderboard } from '../utils/leaderboardApi';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { getLeaderboardFromDB, filterLeaderboardByPeriod, updateScoreInDB, deleteScoreFromDB, deduplicateLeaderboard } from '../utils/leaderboardApi';
+import { getProfileName } from '../utils/profile';
+import {
+  isFirebaseAuthConfigured,
+  getStoredAdminSession,
+  signInAdminWithEmail,
+  clearAdminSession
+} from '../utils/firebaseAuth';
 import { PLAYABLE_GAMES } from '../data/gamesData';
-import { Trophy, X, Crown, Medal, Zap, RefreshCw, Sparkles, Star, Heart, Lock, Edit2, Trash2, Check, LogOut, ShieldAlert } from 'lucide-react';
+import { Trophy, X, Crown, Medal, Zap, RefreshCw, Sparkles, Star, Heart, Lock, Edit2, Trash2, ShieldAlert } from 'lucide-react';
+
+const PERIOD_TABS = [
+  { id: 'all', label: '🏆 역대 전체' },
+  { id: 'month', label: '📅 이번 달' },
+  { id: 'week', label: '⚡ 이번 주' }
+];
 
 export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman' }) {
   const [currentTab, setCurrentTab] = useState(activeTab);
+  const [period, setPeriod] = useState('all');
   const [scores, setScores] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Admin Mode States
-  const [isAdminMode, setIsAdminMode] = useState(false);
-  const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
+  // Firebase Auth Admin Mode States
+  const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
+  const isAdminMode = Boolean(adminSession?.idToken);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [adminActionError, setAdminActionError] = useState('');
 
-  // Editing Item State
+  // Inline Edit State
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
   const [editScore, setEditScore] = useState('');
@@ -22,8 +40,16 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
   useEffect(() => {
     if (isOpen && activeTab) {
       setCurrentTab(activeTab);
+      setAdminSession(getStoredAdminSession());
     }
   }, [isOpen, activeTab]);
+
+  const loadScores = useCallback(async (tabToFetch = currentTab, showLoading = true) => {
+    if (showLoading) setLoading(true);
+    const data = await getLeaderboardFromDB(tabToFetch);
+    setScores(data);
+    if (showLoading) setLoading(false);
+  }, [currentTab]);
 
   useEffect(() => {
     if (isOpen && currentTab) {
@@ -33,73 +59,45 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
       }, 8000);
       return () => clearInterval(interval);
     }
-  }, [isOpen, currentTab]);
+  }, [isOpen, currentTab, loadScores]);
 
-  const loadScores = async (tabToFetch = currentTab, showLoading = true) => {
-    if (showLoading) setLoading(true);
-    const data = await getLeaderboardFromDB(tabToFetch);
-    setScores(data);
-    if (showLoading) setLoading(false);
-  };
-
-  const [passwordAttempts, setPasswordAttempts] = useState(0);
-  const ADMIN_LOCKOUT_ATTEMPTS = 5;
-  const ADMIN_LOCKOUT_MS = 30000;
-  const [lockedUntil, setLockedUntil] = useState(() => {
-    try {
-      return Number(localStorage.getItem('dochon_admin_locked_until') || 0);
-    } catch {
-      return 0;
-    }
-  });
-
-  const isLocked = Date.now() < lockedUntil;
-
-  // Secret Hidden Trigger on Left Trophy Circle (Seamless Graphic)
+  // Trigger on Left Trophy Circle
   const handleTrophyClick = () => {
     if (isAdminMode) return;
     setPasswordInput('');
-    setPasswordError('');
-    setShowPasswordPrompt(true);
+    setAuthError('');
+    setShowAuthPrompt(true);
   };
 
-  // Admin password is provided via env (VITE_ADMIN_PASS). Firebase Auth will replace this client-side check.
-  const handlePasswordSubmit = (e) => {
+  const handleAdminSignIn = async (e) => {
     e.preventDefault();
-    const cleanInput = String(passwordInput).trim();
-    const expected = (import.meta.env.VITE_ADMIN_PASS || '').trim();
-    if (Date.now() < lockedUntil) {
-      const remain = Math.ceil((lockedUntil - Date.now()) / 1000);
-      setPasswordError(`🔒 입력 횟수를 초과했습니다. ${remain}초 후 다시 시도하세요.`);
-      return;
-    }
-    if (expected && cleanInput === expected) {
-      setIsAdminMode(true);
-      setShowPasswordPrompt(false);
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      const session = await signInAdminWithEmail(emailInput, passwordInput);
+      setAdminSession(session);
+      setShowAuthPrompt(false);
       setPasswordInput('');
-      setPasswordError('');
-      setPasswordAttempts(0);
-      setLockedUntil(0);
-      try { localStorage.removeItem('dochon_admin_locked_until'); } catch {}
-    } else {
-      const nextAttempts = passwordAttempts + 1;
-      setPasswordAttempts(nextAttempts);
-      if (nextAttempts >= ADMIN_LOCKOUT_ATTEMPTS) {
-        const until = Date.now() + ADMIN_LOCKOUT_MS;
-        setLockedUntil(until);
-        try { localStorage.setItem('dochon_admin_locked_until', String(until)); } catch {}
-        setPasswordError('🔒 입력 횟수를 초과했습니다. 30초 후 다시 시도하세요.');
-      } else {
-        setPasswordError('❌ 관리자 암호가 올바르지 않습니다.');
-      }
+      setAdminActionError('');
+    } catch (err) {
+      setAuthError(err?.message || '인증에 실패했습니다.');
+    } finally {
+      setAuthLoading(false);
     }
   };
 
-  // Admin Edit Handler (Optimistic UI Update + Cloud DB Sync)
+  const handleAdminLogout = () => {
+    clearAdminSession();
+    setAdminSession(null);
+    setEditingId(null);
+    setAdminActionError('');
+  };
+
   const startEditing = (item) => {
+    setAdminActionError('');
     setEditingId(item.id);
     setEditName(item.name);
-    setEditScore(item.score);
+    setEditScore(String(item.score));
   };
 
   const cancelEditing = () => {
@@ -110,43 +108,61 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
 
   const saveEditing = async (id, e) => {
     if (e) e.preventDefault();
-    if (!editName.trim() || isNaN(editScore)) return;
+    if (!editName.trim() || Number.isNaN(Number(editScore)) || !adminSession?.idToken) return;
 
     const updatedName = editName.trim();
     const updatedScore = Number(editScore);
+    setAdminActionError('');
 
-    // 1. Optimistic UI update immediately with deduplication
+    const ok = await updateScoreInDB(currentTab, id, updatedName, updatedScore, adminSession.idToken);
+    if (!ok) {
+      setAdminActionError('수정 권한이 없거나 세션이 만료되었습니다. Firebase /admins/<UID> 권한을 확인하세요.');
+      return;
+    }
+
     setScores(prev => {
-      const newList = prev.map(item => String(item.id) === String(id) ? { ...item, name: updatedName, score: updatedScore } : item);
-      return deduplicateLeaderboard(newList);
+      const nextList = prev.map(item => String(item.id) === String(id) ? { ...item, name: updatedName, score: updatedScore } : item);
+      return deduplicateLeaderboard(nextList);
     });
-
     setEditingId(null);
-
-    // 2. Perform DB update & reload
-    await updateScoreInDB(currentTab, id, updatedName, updatedScore);
-    await loadScores();
+    await loadScores(currentTab, false);
   };
 
-  // Admin Delete Handler (Optimistic UI Update + Cloud DB Sync)
   const handleDelete = async (id, name, e) => {
     if (e) e.preventDefault();
-    if (window.confirm(`[관리자 경고] '${name}' 학생의 기록을 정말 삭제하시겠습니까?\n삭제된 데이터는 Cloud DB에서 영구 삭제됩니다.`)) {
-      // 1. Optimistic UI delete immediately
-      setScores(prev => prev.filter(item => String(item.id) !== String(id)));
-      
-      // 2. Perform DB deletion & reload
-      await deleteScoreFromDB(currentTab, id);
-      await loadScores();
+    if (!adminSession?.idToken) return;
+    if (!window.confirm(`[관리자 경고] '${name}' 학생의 기록을 정말 삭제하시겠습니까?\n삭제된 데이터는 Cloud DB에서 영구 삭제됩니다.`)) {
+      return;
     }
+
+    setAdminActionError('');
+    const ok = await deleteScoreFromDB(currentTab, id, adminSession.idToken);
+    if (!ok) {
+      setAdminActionError('삭제 권한이 없거나 세션이 만료되었습니다. Firebase /admins/<UID> 권한을 확인하세요.');
+      return;
+    }
+
+    setScores(prev => prev.filter(item => String(item.id) !== String(id)));
+    await loadScores(currentTab, false);
   };
+
+  const myProfileName = isOpen ? getProfileName() : '';
+  const visibleScores = useMemo(
+    () => filterLeaderboardByPeriod(scores, period),
+    [scores, period]
+  );
 
   if (!isOpen) return null;
 
   return (
-    <div className="leaderboard-overlay">
+    <div
+      className="leaderboard-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       {/* Premium Pastel Candy Pop Container Box (Zero Horizontal Scrollbar) */}
-      <div className="leaderboard-modal-box">
+      <div className="leaderboard-modal-box" role="dialog" aria-modal="true" aria-label="도촌초등학교 명예의 전당">
         
         {/* Vibrant Red Close Button (Top-Right Only) */}
         <button
@@ -273,10 +289,10 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
             }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ShieldAlert style={{ width: '16px', height: '16px', color: '#FDE047' }} />
-                🔐 관리자 모드 (수정 및 삭제 권한 활성화됨)
+                🔐 교사 관리자 모드 ({adminSession?.email || '인증됨'})
               </span>
               <button
-                onClick={() => setIsAdminMode(false)}
+                onClick={handleAdminLogout}
                 style={{
                   backgroundColor: 'rgba(0,0,0,0.4)',
                   color: '#FFFFFF',
@@ -290,6 +306,11 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
               >
                 로그아웃
               </button>
+            </div>
+          )}
+          {adminActionError && (
+            <div style={{ width: '100%', fontSize: '11px', fontWeight: 800, color: '#FCA5A5', backgroundColor: 'rgba(127, 29, 29, 0.45)', border: '1px solid rgba(248, 113, 113, 0.4)', borderRadius: '10px', padding: '6px 10px' }}>
+              ⚠️ {adminActionError}
             </div>
           )}
         </div>
@@ -319,19 +340,49 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
           })}
         </div>
 
+        {/* Season / Period Filter Tabs */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
+          {PERIOD_TABS.map((tab) => {
+            const active = period === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPeriod(tab.id)}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  border: active ? '1px solid rgba(251, 191, 36, 0.7)' : '1px solid rgba(255, 255, 255, 0.14)',
+                  background: active ? 'rgba(251, 191, 36, 0.22)' : 'rgba(15, 23, 42, 0.5)',
+                  color: active ? '#FDE68A' : '#94A3B8',
+                  cursor: 'pointer'
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Leaderboard Score List */}
         <div className="leaderboard-score-list">
-          {loading && scores.length === 0 ? (
+          {loading && visibleScores.length === 0 ? (
             <div style={{ padding: '30px', textAlign: 'center', color: '#FBBF24', fontSize: '12px', fontWeight: 700 }}>
               <RefreshCw style={{ width: '16px', height: '16px', display: 'inline-block', marginRight: '6px' }} />
               클라우드 DB에서 랭킹을 불러오는 중...
             </div>
-          ) : scores.length === 0 ? (
+          ) : visibleScores.length === 0 ? (
             <div style={{ padding: '30px', textAlign: 'center', color: '#94A3B8', fontSize: '12px', fontWeight: 700 }}>
-              아직 등록된 랭킹 기록이 없습니다.<br />첫 번째 랭커에 도전해보세요! 🚀
+              {period === 'all' ? (
+                <>아직 등록된 랭킹 기록이 없습니다.<br />첫 번째 랭커에 도전해보세요! 🚀</>
+              ) : (
+                <>선택한 기간에 등록된 기록이 없습니다.<br />이번 시즌 첫 랭커에 도전해보세요! ✨</>
+              )}
             </div>
           ) : (
-            scores.map((item, idx) => {
+            visibleScores.map((item, idx) => {
               const rank = idx + 1;
               let rankBadge = null;
               let rowClass = 'rank-other';
@@ -382,21 +433,19 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                 );
               }
 
-              const isEditingThis = editingId === item.id;
+              const isMe = Boolean(myProfileName) && String(item.name || '').trim() === myProfileName;
+              const isEditingThis = isAdminMode && editingId === item.id;
 
               return (
                 <div key={item.id || idx} className={`leaderboard-score-row ${rowClass}`}>
                   {isEditingThis ? (
                     <form onSubmit={(e) => saveEditing(item.id, e)} style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', padding: '6px', backgroundColor: '#0F172A', borderRadius: '12px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800, color: '#FBBF24' }}>
-                        <span>✏️ 기록 수정</span>
-                        <span>ID: {item.id}</span>
-                      </div>
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <input
                           type="text"
                           value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
+                          onChange={(e) => setEditName(e.target.value.slice(0, 16))}
+                          maxLength={16}
                           style={{ flex: 1, padding: '4px 8px', backgroundColor: '#1E293B', border: '1px solid #475569', borderRadius: '6px', color: '#FFFFFF', fontSize: '12px' }}
                           autoFocus
                           required
@@ -405,7 +454,7 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                           type="number"
                           value={editScore}
                           onChange={(e) => setEditScore(e.target.value)}
-                          style={{ width: '80px', padding: '4px 8px', backgroundColor: '#1E293B', border: '1px solid #475569', borderRadius: '6px', color: '#FBBF24', fontSize: '12px', textAlign: 'right' }}
+                          style={{ width: '90px', padding: '4px 8px', backgroundColor: '#1E293B', border: '1px solid #475569', borderRadius: '6px', color: '#FBBF24', fontSize: '12px', textAlign: 'right' }}
                           required
                         />
                       </div>
@@ -424,8 +473,13 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                       <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
                         {rankBadge}
                         <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', minWidth: 0 }}>
-                          <span style={{ fontSize: '13px', fontWeight: 900, color: nameColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {item.name}
+                          <span style={{ fontSize: '13px', fontWeight: 900, color: nameColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <span>{item.name}</span>
+                            {isMe && (
+                              <span style={{ fontSize: '10px', backgroundColor: 'rgba(16, 185, 129, 0.25)', color: rank <= 3 ? '#065F46' : '#6EE7B7', padding: '1px 6px', borderRadius: '9999px', fontWeight: 800 }}>
+                                ⭐ 나
+                              </span>
+                            )}
                           </span>
                           <span style={{ fontSize: '10px', opacity: 0.7 }}>
                             {item.date || '2026-08-13'}
@@ -445,7 +499,7 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                           borderRadius: '12px',
                           border: '1px solid rgba(255, 255, 255, 0.2)'
                         }}>
-                          <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.3)', display: 'flex', alignItems: 'center', justify: 'center' }}>
+                          <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <Zap style={{ width: '10px', height: '10px', color: scoreColor, fill: scoreColor }} />
                           </div>
                           <span style={{ fontSize: '14px', fontWeight: 900, color: scoreColor }}>
@@ -455,10 +509,20 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
 
                         {isAdminMode && (
                           <div style={{ display: 'flex', gap: '4px', marginLeft: '4px' }}>
-                            <button disabled title="인증 도입 전까지 기록 수정·삭제가 비활성 상태입니다" style={{ backgroundColor: '#475569', color: '#FFFFFF', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'not-allowed', opacity: 0.6 }}>
+                            <button
+                              type="button"
+                              onClick={() => startEditing(item)}
+                              title="기록 수정"
+                              style={{ backgroundColor: '#0284C7', color: '#FFFFFF', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer' }}
+                            >
                               <Edit2 style={{ width: '12px', height: '12px' }} />
                             </button>
-                            <button disabled title="인증 도입 전까지 기록 수정·삭제가 비활성 상태입니다" style={{ backgroundColor: '#475569', color: '#FFFFFF', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'not-allowed', opacity: 0.6 }}>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDelete(item.id, item.name, e)}
+                              title="기록 삭제"
+                              style={{ backgroundColor: '#E11D48', color: '#FFFFFF', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer' }}
+                            >
                               <Trash2 style={{ width: '12px', height: '12px' }} />
                             </button>
                           </div>
@@ -481,8 +545,8 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
         </div>
       </div>
 
-      {/* Secret Password Prompt Overlay Modal */}
-      {showPasswordPrompt && (
+      {/* Firebase Auth Teacher Login Modal */}
+      {showAuthPrompt && (
         <div style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
@@ -509,61 +573,23 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
             color: '#FFFFFF'
           }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.2)', border: '1px solid #F59E0B', display: 'flex', alignItems: 'center', justify: 'center' }}>
+              <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.2)', border: '1px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Lock style={{ width: '20px', height: '20px', color: '#FBBF24' }} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 900, margin: 0 }}>🔐 관리자 암호 인증</h3>
+              <h3 style={{ fontSize: '18px', fontWeight: 900, margin: 0 }}>🔐 교사 관리자 로그인</h3>
               <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>
-                리더보드 관리자 모드 진입을 위한 암호를 입력하세요.
+                Firebase Auth 교사 계정으로 인증 후 기록 수정·삭제가 가능합니다.
               </p>
             </div>
 
-            <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <input
-                type="password"
-                placeholder="관리자 암호"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                style={{
-                  padding: '10px 14px',
-                  backgroundColor: '#0F172A',
-                  border: '2px solid #FBBF24',
-                  borderRadius: '12px',
-                  textAlign: 'center',
-                  color: '#FBBF24',
-                  fontWeight: 900,
-                  fontSize: '18px',
-                  letterSpacing: '4px',
-                  outline: 'none'
-                }}
-                autoFocus
-                required
-              />
-
-              {passwordError && (
-                <p style={{ fontSize: '11px', fontWeight: 800, color: '#F87171', margin: 0 }}>{passwordError}</p>
-              )}
-
-              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    padding: '10px',
-                    background: 'linear-gradient(135deg, #FBBF24, #F59E0B)',
-                    color: '#78350F',
-                    fontWeight: 900,
-                    fontSize: '13px',
-                    border: 'none',
-                    borderRadius: '12px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  인증 및 진입
-                </button>
+            {!isFirebaseAuthConfigured() ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <p style={{ fontSize: '12px', color: '#FDE68A', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '10px', borderRadius: '10px', margin: 0 }}>
+                  현재 환경에 <code>VITE_FIREBASE_API_KEY</code>가 설정되지 않았습니다. `.env.example`을 참고해 Firebase 인증 키를 설정하세요.
+                </p>
                 <button
                   type="button"
-                  onClick={() => setShowPasswordPrompt(false)}
+                  onClick={() => setShowAuthPrompt(false)}
                   style={{
                     padding: '10px 16px',
                     backgroundColor: '#334155',
@@ -575,10 +601,89 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                     cursor: 'pointer'
                   }}
                 >
-                  취소
+                  닫기
                 </button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleAdminSignIn} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <input
+                  type="email"
+                  placeholder="교사 이메일"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  style={{
+                    padding: '10px 14px',
+                    backgroundColor: '#0F172A',
+                    border: '1.5px solid #475569',
+                    borderRadius: '12px',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    fontSize: '13px',
+                    outline: 'none'
+                  }}
+                  autoFocus
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder="비밀번호"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  style={{
+                    padding: '10px 14px',
+                    backgroundColor: '#0F172A',
+                    border: '1.5px solid #FBBF24',
+                    borderRadius: '12px',
+                    color: '#FBBF24',
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    outline: 'none'
+                  }}
+                  required
+                />
+
+                {authError && (
+                  <p style={{ fontSize: '11px', fontWeight: 800, color: '#F87171', margin: 0 }}>{authError}</p>
+                )}
+
+                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    style={{
+                      flex: 1,
+                      padding: '10px',
+                      background: 'linear-gradient(135deg, #FBBF24, #F59E0B)',
+                      color: '#78350F',
+                      fontWeight: 900,
+                      fontSize: '13px',
+                      border: 'none',
+                      borderRadius: '12px',
+                      cursor: 'pointer',
+                      opacity: authLoading ? 0.6 : 1
+                    }}
+                  >
+                    {authLoading ? '인증 중...' : '로그인'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPrompt(false)}
+                    style={{
+                      padding: '10px 16px',
+                      backgroundColor: '#334155',
+                      color: '#CBD5E1',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      border: 'none',
+                      borderRadius: '12px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    취소
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

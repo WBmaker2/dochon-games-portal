@@ -85,12 +85,20 @@ export default function SnowballGame({ onScoreSubmitted }) {
     } catch {}
   }, []);
 
-  const loadRoomList = async () => {
+  const loadRoomList = useCallback(async () => {
     try {
       const rooms = await snowballNet.signaling.listRooms();
       setAvailableRooms(rooms);
-    } catch {}
-  };
+    } catch {
+      setAvailableRooms([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (gameState === 'LOBBY' && playMode === 'P2P' && p2pSubtab === 'JOIN') {
+      loadRoomList();
+    }
+  }, [gameState, playMode, p2pSubtab, loadRoomList]);
 
   const copyInviteLink = async () => {
     try {
@@ -105,7 +113,7 @@ export default function SnowballGame({ onScoreSubmitted }) {
 
   // Game Over & Hall of Fame Form State
   const [gameResult, setGameResult] = useState(null);
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'snowball', score: gameResult.totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'snowball', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Touch Virtual Joystick State
   const joystickRef = useRef(null);
@@ -124,7 +132,7 @@ export default function SnowballGame({ onScoreSubmitted }) {
 
   // Launch Game Engine (Solo or P2P)
   const launchGameEngine = useCallback(
-    ({ mode = 'local', players = [], myId = 'local', selectedDiff = difficulty, skinId = selectedSkin }) => {
+    ({ mode = 'local', players = [], myId = 'local', selectedDiff = difficulty, skinId = selectedSkin, spectator = false }) => {
       snowballAudio.init();
 
       const logic = new SnowballLogic({
@@ -133,6 +141,7 @@ export default function SnowballGame({ onScoreSubmitted }) {
         networkPlayers: players,
         myPeerId: myId,
         mySkinId: skinId,
+        isSpectator: spectator,
         onGameOver: handleGameOver,
         onStateChange: (state) => {
           setHudStats(state);
@@ -348,12 +357,13 @@ export default function SnowballGame({ onScoreSubmitted }) {
           mode: 'guest',
           players: data.players,
           myId: snowballNet.myPeerId,
-          skinId: selectedSkin
+          skinId: selectedSkin,
+          spectator: snowballNet.isSpectator
         });
       };
       snowballNet.onError = (msg) => setP2pError(msg);
 
-      await snowballNet.joinRoom(cleanDigits, p2pName || '도촌친구', selectedSkin);
+      await snowballNet.joinRoom(cleanDigits, p2pName || '도촌친구', selectedSkin, { isSpectator });
       setP2pIsHost(false);
     } catch (err) {
       setP2pError(err.message || '방 접속에 실패했습니다.');
@@ -614,8 +624,13 @@ export default function SnowballGame({ onScoreSubmitted }) {
                         <div className="snowball-p2p-players-list">
                           {p2pPlayers.map((pl) => (
                             <div key={pl.id} className="snowball-p2p-player-chip">
-                              <span>{pl.isHost ? '👑' : pl.isRelay ? '🔄' : '⛄'}</span>
+                              <span>{pl.isHost ? '👑' : pl.spectator ? '👁️' : pl.isRelay ? '🔄' : '⛄'}</span>
                               <span>{pl.name}</span>
+                              {pl.spectator && (
+                                <span style={{ fontSize: '10px', background: 'rgba(148, 163, 184, 0.25)', color: '#E2E8F0', padding: '1px 5px', borderRadius: '4px', marginLeft: '4px' }}>
+                                  관전
+                                </span>
+                              )}
                               {pl.isRelay && (
                                 <span style={{ fontSize: '10px', background: 'rgba(59, 130, 246, 0.3)', color: '#93C5FD', padding: '1px 5px', borderRadius: '4px', marginLeft: '4px' }}>
                                   릴레이
@@ -686,8 +701,8 @@ export default function SnowballGame({ onScoreSubmitted }) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           {p2pPlayers.map((p, i) => (
                             <div key={p.id || i} style={{ background: 'rgba(15, 23, 42, 0.5)', padding: '4px 8px', borderRadius: '6px', fontSize: '0.78rem', display: 'flex', justifyContent: 'space-between' }}>
-                              <span>{p.name} {p.isHost && '👑'}</span>
-                              <span style={{ color: '#94A3B8' }}>Ready</span>
+                              <span>{p.name} {p.isHost && '👑'} {p.spectator && '👁️'}</span>
+                              <span style={{ color: '#94A3B8' }}>{p.spectator ? '관전' : 'Ready'}</span>
                             </div>
                           ))}
                         </div>
@@ -723,6 +738,11 @@ export default function SnowballGame({ onScoreSubmitted }) {
             <div className="snowball-hud-stat">
               <Users size={16} color="#38BDF8" />
               <span>생존: <strong style={{ color: '#FDE047' }}>{hudStats.aliveCount}</strong> / {hudStats.totalPlayers}</span>
+              {playMode === 'P2P' && isSpectator && !p2pIsHost && (
+                <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '9999px', background: 'rgba(56, 189, 248, 0.25)', color: '#BAE6FD', fontSize: '11px', fontWeight: 800 }}>
+                  👁️ 관전 중
+                </span>
+              )}
             </div>
 
             {hudStats.shrinkWarning && (
@@ -749,7 +769,8 @@ export default function SnowballGame({ onScoreSubmitted }) {
             onMouseUp={handleCanvasMouseUp}
           />
 
-          {/* Mobile On-Screen Virtual Controls */}
+          {/* Mobile On-Screen Virtual Controls (hidden for spectators) */}
+          {!(playMode === 'P2P' && isSpectator && !p2pIsHost) && (
           <div className="snowball-mobile-controls">
             <div
               ref={joystickRef}
@@ -779,6 +800,7 @@ export default function SnowballGame({ onScoreSubmitted }) {
               <span>발사!</span>
             </button>
           </div>
+          )}
         </div>
       )}
 
@@ -850,9 +872,13 @@ export default function SnowballGame({ onScoreSubmitted }) {
               </div>
             </div>
 
-            {/* 3. Hall of Fame Registration Section (P2P Mode ONLY) */}
+            {/* 3. Hall of Fame Registration Section (P2P Active Players ONLY) */}
             {playMode === 'P2P' ? (
-              gameResult.totalScore > 100 ? (
+              gameResult.isSpectator ? (
+                <div className="snowball-score-notice">
+                  👁️ 관전 모드로 경기를 시청했습니다. 다음 라운드에는 직접 참전해 점수를 등록해보세요!
+                </div>
+              ) : gameResult.totalScore > 100 ? (
                 <div className="snowball-halloffame-box p2p-active">
                   <div className="snowball-halloffame-title">
                     <Trophy size={14} color="#FBBF24" />

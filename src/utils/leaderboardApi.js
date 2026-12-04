@@ -3,6 +3,162 @@
 
 // Public Cloud Realtime Database Endpoint for Dochon Elementary School
 const DB_API_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards';
+const PENDING_SCORES_KEY = 'dochon_pending_scores';
+
+function withAuth(url, authToken = '') {
+  const token = String(authToken || '').trim();
+  if (!token) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}auth=${encodeURIComponent(token)}`;
+}
+
+export function getPendingScores() {
+  try {
+    const raw = localStorage.getItem(PENDING_SCORES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePendingScores(queue) {
+  try {
+    if (!queue || queue.length === 0) {
+      localStorage.removeItem(PENDING_SCORES_KEY);
+    } else {
+      localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify(queue));
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function enqueuePendingScore(item) {
+  if (!item || !item.gameKey || !item.name || !(Number(item.score) > 100)) return;
+  const queue = getPendingScores();
+  const idx = queue.findIndex(
+    (q) => q.gameKey === item.gameKey && String(q.name || '').trim() === String(item.name).trim()
+  );
+  if (idx !== -1) {
+    if (Number(item.score) > Number(queue[idx].score || 0)) {
+      queue[idx] = { ...queue[idx], ...item };
+    }
+  } else {
+    queue.push(item);
+  }
+  savePendingScores(queue);
+}
+
+async function pushScoreToCloud(gameKey, newEntry) {
+  const res = await fetch(`${DB_API_URL}/${gameKey}.json`, { method: 'GET' });
+  if (res.ok) {
+    const data = await res.json();
+    if (data) {
+      const existingKey = Object.keys(data).find(
+        key => String(data[key].name || '').trim() === newEntry.name
+      );
+
+      if (existingKey) {
+        const existingScore = Number(data[existingKey].score || 0);
+        if (newEntry.score > existingScore) {
+          const patchRes = await fetch(`${DB_API_URL}/${gameKey}/${existingKey}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              score: newEntry.score,
+              date: newEntry.date,
+              timestamp: newEntry.timestamp || Date.now()
+            })
+          });
+          return patchRes.ok;
+        }
+        return true;
+      }
+    }
+  }
+
+  const postRes = await fetch(`${DB_API_URL}/${gameKey}.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(newEntry)
+  });
+
+  return postRes.ok;
+}
+
+/**
+ * Flush offline-queued scores to Cloud DB when network reconnects.
+ */
+export async function flushPendingScores() {
+  const queue = getPendingScores();
+  if (queue.length === 0) return { synced: 0, remaining: 0 };
+
+  let synced = 0;
+  const remaining = [];
+
+  for (const item of queue) {
+    try {
+      const ok = await pushScoreToCloud(item.gameKey, {
+        name: item.name,
+        score: Number(item.score),
+        date: item.date || new Date().toISOString().split('T')[0],
+        timestamp: item.timestamp || Date.now()
+      });
+      if (ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+
+  savePendingScores(remaining);
+  return { synced, remaining: remaining.length };
+}
+
+// Basic client-side safety guard for elementary school environment
+const BLOCKED_NAME_PATTERNS = [
+  /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/, // Korean mobile phone numbers (PII protection)
+  /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, // Email addresses (PII protection)
+  /(?:시발|씨발|병신|개새|존나|좆|느금|애미|fuck|shit|bitch)/i
+];
+
+let lastValidationMessage = '';
+
+export function getLastValidationMessage() {
+  return lastValidationMessage;
+}
+
+/**
+ * Normalize and sanitize player display names (max 16 chars per database.rules.json).
+ */
+export function sanitizePlayerName(rawName) {
+  return String(rawName || '')
+    .split('')
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 32 && code !== 127 && ch !== '<' && ch !== '>';
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+}
+
+/**
+ * Validate player name against length, PII (phone/email), and profanity rules.
+ */
+export function validatePlayerName(rawName) {
+  const clean = sanitizePlayerName(rawName);
+  if (!clean) {
+    return { ok: false, name: '', reason: '이름을 입력해주세요.' };
+  }
+  if (BLOCKED_NAME_PATTERNS.some((re) => re.test(clean))) {
+    return { ok: false, name: clean, reason: '전화번호·이메일 또는 부적절한 표현은 사용할 수 없어요.' };
+  }
+  return { ok: true, name: clean, reason: '' };
+}
 
 /**
  * Deduplicate leaderboard array by player name, keeping ONLY the single highest score for each unique name.
@@ -44,6 +200,37 @@ export function deduplicateLeaderboard(list) {
 }
 
 /**
+ * Filter leaderboard entries by time period: 'all' | 'month' | 'week'.
+ */
+export function filterLeaderboardByPeriod(list, period = 'all', nowMs = Date.now()) {
+  if (!Array.isArray(list)) return [];
+  if (period === 'all') return list;
+
+  const nowDate = new Date(nowMs);
+  const currentYm = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+  const weekStartMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+
+  return list.filter((item) => {
+    if (!item) return false;
+    const ts = Number(item.timestamp) || (item.date ? new Date(item.date).getTime() : 0);
+    if (period === 'week') {
+      return Number.isFinite(ts) && ts >= weekStartMs && ts <= nowMs + 86400000;
+    }
+    if (period === 'month') {
+      if (typeof item.date === 'string' && item.date.length >= 7) {
+        return item.date.slice(0, 7) === currentYm;
+      }
+      if (Number.isFinite(ts) && ts > 0) {
+        const d = new Date(ts);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return ym === currentYm;
+      }
+    }
+    return false;
+  });
+}
+
+/**
  * Deprecated migration helper (kept for compatibility, intentionally a no-op).
  * Scores are written by submitScoreToDB directly; bulk local-to-cloud migration
  * is disabled because it would overwrite cloud data with stale local entries.
@@ -77,7 +264,7 @@ export async function getLeaderboardFromDB(gameKey = 'pacman') {
         // Save copy to localStorage for offline fallback
         try {
           localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicatedList));
-        } catch (e) {}
+        } catch { /* ignore storage quota */ }
         return deduplicatedList;
       }
     }
@@ -116,7 +303,7 @@ export async function getAllLeaderboardsFromDB() {
             result[gameKey] = deduplicatedList;
             try {
               localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicatedList));
-            } catch (e) {}
+            } catch { /* ignore storage quota */ }
           }
         }
         return result;
@@ -133,19 +320,27 @@ export async function getAllLeaderboardsFromDB() {
  * Submit a new high score record to the Cloud DB (Updates existing record if higher, or pushes new)
  */
 export async function submitScoreToDB(gameKey, name, score) {
-  let cleanName = '도촌 학생';
+  lastValidationMessage = '';
+  let rawName = '도촌 학생';
   let newScore = 0;
 
   if (typeof name === 'object' && name !== null) {
-    cleanName = String(name.name || '').trim() || '도촌 학생';
+    rawName = String(name.name || '').trim() || '도촌 학생';
     newScore = Number(name.score) || 0;
   } else {
-    cleanName = String(name || '').trim() || '도촌 학생';
+    rawName = String(name || '').trim() || '도촌 학생';
     newScore = Number(score) || 0;
   }
 
+  const nameCheck = validatePlayerName(rawName);
+  if (!nameCheck.ok) {
+    lastValidationMessage = nameCheck.reason;
+    return false;
+  }
+  const cleanName = nameCheck.name;
+
   // Rule: Do not register scores of 100 or below to Leaderboard
-  if (newScore <= 100) {
+  if (!Number.isFinite(newScore) || newScore <= 100 || newScore > 100000000) {
     return false;
   }
 
@@ -160,46 +355,17 @@ export async function submitScoreToDB(gameKey, name, score) {
   // 1. Optimistic Local Storage Update (Ensures offline & instant availability)
   saveLocalLeaderboardFallback(gameKey, newEntry);
 
-  // 2. Cloud DB Push / Sync (Non-blocking fallback)
+  // 2. Cloud DB Push / Sync (Non-blocking fallback + offline pending queue)
   try {
-    const res = await fetch(`${DB_API_URL}/${gameKey}.json`, { method: 'GET' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data) {
-        const existingKey = Object.keys(data).find(
-          key => String(data[key].name || '').trim() === cleanName
-        );
-
-        if (existingKey) {
-          const existingScore = Number(data[existingKey].score || 0);
-          // Only update if new score is HIGHER than existing score
-          if (newScore > existingScore) {
-            await fetch(`${DB_API_URL}/${gameKey}/${existingKey}.json`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                score: newScore,
-                date: todayDate,
-                timestamp: Date.now()
-              })
-            });
-          }
-          return true;
-        }
-      }
-    }
-
-    const postRes = await fetch(`${DB_API_URL}/${gameKey}.json`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newEntry)
-    });
-
-    if (postRes.ok) {
+    const ok = await pushScoreToCloud(gameKey, newEntry);
+    if (ok) {
       console.log('[Backend DB] High score successfully saved to Cloud Database!', newEntry);
+    } else {
+      enqueuePendingScore({ gameKey, ...newEntry });
     }
   } catch (err) {
-    console.warn('[Backend DB] Cloud DB push unavailable, safely stored in Local Storage:', err);
+    console.warn('[Backend DB] Cloud DB push unavailable, queued for offline sync:', err);
+    enqueuePendingScore({ gameKey, ...newEntry });
   }
 
   // Safely return true as the high score is reliably persisted in Local Storage
@@ -207,17 +373,17 @@ export async function submitScoreToDB(gameKey, name, score) {
 }
 
 /**
- * Update an existing score record in the Cloud DB (Admin Feature)
+ * Update an existing score record in the Cloud DB (Admin Feature, requires Firebase Auth idToken)
  */
-export async function updateScoreInDB(gameKey, id, name, score) {
-  const updatedName = String(name).trim();
+export async function updateScoreInDB(gameKey, id, name, score, authToken = '') {
+  const updatedName = sanitizePlayerName(name);
   const updatedScore = Number(score) || 0;
+  let cloudOk = false;
 
   // 1. Update Cloud DB first
   try {
-    // If id exists directly
     if (id && !id.startsWith('local_')) {
-      const res = await fetch(`${DB_API_URL}/${gameKey}/${id}.json`, {
+      const res = await fetch(withAuth(`${DB_API_URL}/${gameKey}/${id}.json`, authToken), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -225,18 +391,15 @@ export async function updateScoreInDB(gameKey, id, name, score) {
           score: updatedScore
         })
       });
-      if (res.ok) {
-        console.log(`[Backend DB] Score ${id} successfully updated in Cloud Database.`);
-      }
+      cloudOk = res.ok;
     } else {
-      // Find key in Cloud DB by name/matching entry
       const getRes = await fetch(`${DB_API_URL}/${gameKey}.json`);
       if (getRes.ok) {
         const data = await getRes.json();
         if (data) {
           const matchKey = Object.keys(data).find(k => k === id || data[k].name === name || data[k].name === updatedName);
           if (matchKey) {
-            await fetch(`${DB_API_URL}/${gameKey}/${matchKey}.json`, {
+            const patchRes = await fetch(withAuth(`${DB_API_URL}/${gameKey}/${matchKey}.json`, authToken), {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -244,12 +407,17 @@ export async function updateScoreInDB(gameKey, id, name, score) {
                 score: updatedScore
               })
             });
+            cloudOk = patchRes.ok;
           }
         }
       }
     }
   } catch (err) {
     console.error('[Backend DB] Failed to update score in Cloud Database:', err);
+  }
+
+  if (authToken && !cloudOk) {
+    return false;
   }
 
   // 2. Update localStorage fallback copy
@@ -264,36 +432,31 @@ export async function updateScoreInDB(gameKey, id, name, score) {
       list.push({ id: id || `edit_${Date.now()}`, name: updatedName, score: updatedScore, date: new Date().toISOString().split('T')[0] });
     }
     localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicateLeaderboard(list)));
-  } catch (e) {}
+  } catch { /* ignore storage error */ }
 
   return true;
 }
 
 /**
- * Delete a score record from the Cloud DB (Admin Feature)
+ * Delete a score record from the Cloud DB (Admin Feature, requires Firebase Auth idToken)
  */
-export async function deleteScoreFromDB(gameKey, id) {
+export async function deleteScoreFromDB(gameKey, id, authToken = '') {
+  let cloudOk = false;
+
   // 1. Delete from Cloud DB first
   try {
     if (id && !id.startsWith('local_')) {
-      await fetch(`${DB_API_URL}/${gameKey}/${id}.json`, {
+      const res = await fetch(withAuth(`${DB_API_URL}/${gameKey}/${id}.json`, authToken), {
         method: 'DELETE'
       });
-      console.log(`[Backend DB] Score ${id} successfully deleted from Cloud Database.`);
-    }
-
-    // Also check if any other duplicate keys exist in Cloud DB for this ID
-    const getRes = await fetch(`${DB_API_URL}/${gameKey}.json`);
-    if (getRes.ok) {
-      const data = await getRes.json();
-      if (data && data[id]) {
-        await fetch(`${DB_API_URL}/${gameKey}/${id}.json`, {
-          method: 'DELETE'
-        });
-      }
+      cloudOk = res.ok;
     }
   } catch (err) {
     console.error('[Backend DB] Failed to delete score from Cloud Database:', err);
+  }
+
+  if (authToken && !cloudOk) {
+    return false;
   }
 
   // 2. Update localStorage fallback copy immediately
@@ -302,7 +465,7 @@ export async function deleteScoreFromDB(gameKey, id) {
     let list = stored ? JSON.parse(stored) : getLocalLeaderboardFallback(gameKey);
     list = list.filter(item => String(item.id) !== String(id));
     localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicateLeaderboard(list)));
-  } catch (e) {}
+  } catch { /* ignore storage error */ }
 
   return true;
 }
@@ -314,7 +477,7 @@ function getLocalLeaderboardFallback(gameKey) {
   try {
     const stored = localStorage.getItem(`dochon_leaderboard_${gameKey}`);
     if (stored) return deduplicateLeaderboard(JSON.parse(stored));
-  } catch (e) {}
+  } catch { /* ignore storage parse error */ }
 
   const fallbackMap = {
     pacman: [
@@ -512,6 +675,6 @@ export function getLocalHighScore(gameKey, fallbackScore = 0) {
         if (maxScore > 0) return maxScore;
       }
     }
-  } catch (e) {}
+  } catch { /* ignore storage error */ }
   return fallbackScore;
 }

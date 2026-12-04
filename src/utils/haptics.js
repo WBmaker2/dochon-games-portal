@@ -17,7 +17,7 @@ class HapticEngine {
     if (!this.enabled || !this.isSupported()) return;
     try {
       navigator.vibrate(pattern);
-    } catch (e) {
+    } catch {
       // Ignore vibration errors silently
     }
   }

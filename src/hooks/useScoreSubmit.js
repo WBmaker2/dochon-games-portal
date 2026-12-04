@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { submitScoreToDB } from '../utils/leaderboardApi';
+import { submitScoreToDB, getLastValidationMessage } from '../utils/leaderboardApi';
 import { haptics } from '../utils/haptics';
+import { getProfileName, setProfileName } from '../utils/profile';
 
 /**
  * Shared score-submit hook. Encapsulates the union of the 35 per-game handlers:
  * - trims the name, guards score > 100, manages isSubmitting / isSubmitted
+ * - pre-fills from saved profile name when available
  * - calls submitScoreToDB and preserves the optimistic setIsSubmitted(true)
  *   semantics used by the 28 games that ignore the boolean return
  *   (submitScoreToDB returns false only for score <= 100; every other outcome
@@ -16,7 +18,7 @@ import { haptics } from '../utils/haptics';
  * both rendered forms so submitted/submitting state stays consistent.
  */
 export function useScoreSubmit({ gameKey, score, onSubmitted, variant = 'silent', initialName = '' }) {
-  const [playerName, setPlayerName] = useState(initialName);
+  const [playerName, setPlayerName] = useState(() => (initialName || getProfileName() || ''));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -32,15 +34,17 @@ export function useScoreSubmit({ gameKey, score, onSubmitted, variant = 'silent'
     try {
       const result = await submitScoreToDB(gameKey, cleanName, score);
       if (result === false) {
-        if (variant === 'error') {
-          setSubmitError('점수 등록에 실패했습니다. 잠시 후 다시 시도하세요.');
-        }
+        const msg = getLastValidationMessage() || '점수 등록에 실패했습니다. 잠시 후 다시 시도하세요.';
+        setSubmitError(msg);
         return;
+      }
+      if (!getProfileName()) {
+        setProfileName(cleanName);
       }
       setIsSubmitted(true);
       if (variant === 'error') haptics.success();
       if (onSubmitted) onSubmitted(gameKey);
-    } catch (err) {
+    } catch {
       if (variant === 'error') {
         setSubmitError('네트워크 오류가 발생했습니다. 잠시 후 다시 시도하세요.');
       }
@@ -50,7 +54,7 @@ export function useScoreSubmit({ gameKey, score, onSubmitted, variant = 'silent'
   };
 
   const resetSubmitState = () => {
-    setPlayerName('');
+    setPlayerName(getProfileName() || '');
     setIsSubmitting(false);
     setIsSubmitted(false);
     setSubmitError('');

@@ -1,0 +1,153 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { FirebaseSignaling } from './firebaseSignaling';
+
+describe('FirebaseSignaling', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('targets root /p2p_signaling path matching database.rules.json', () => {
+    const sig = new FirebaseSignaling('snowball');
+    expect(sig._getRoomUrl('1234')).toBe(
+      'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_signaling/snowball/1234.json'
+    );
+    expect(sig._getRoomUrl('1234', 'guests/g1')).toBe(
+      'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_signaling/snowball/1234/guests/g1.json'
+    );
+  });
+
+  it('createRoom clamps host name to 16 chars and rejects active duplicate rooms', async () => {
+    const now = Date.now();
+    const activeRoomFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        host: { name: '기존방장' },
+        status: 'lobby',
+        heartbeat: now - 3000
+      })
+    });
+    vi.stubGlobal('fetch', activeRoomFetch);
+
+    const sig = new FirebaseSignaling('snowball');
+    await expect(sig.createRoom('1234', { name: '새방장' })).rejects.toThrow('이미 다른 방장이');
+
+    const createFetch = vi.fn(async (_url, opts) => {
+      if (!opts || opts.method === 'GET') {
+        return { ok: true, json: async () => null };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', createFetch);
+
+    const code = await sig.createRoom('5678', { name: '아주아주긴방장이름입니다1234567890' });
+    expect(code).toBe('5678');
+    const putCall = createFetch.mock.calls.find(([, opts]) => opts && opts.method === 'PUT');
+    expect(putCall).toBeTruthy();
+    const sent = JSON.parse(putCall[1].body);
+    expect(sent.host.name.length).toBeLessThanOrEqual(16);
+    expect(sent.status).toBe('lobby');
+    sig.cleanup();
+  });
+
+  it('listRooms prefers lightweight p2p_room_index and falls back to signaling node', async () => {
+    const now = 1_700_000_000_000;
+    // 1. Lightweight index hit
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.includes('/p2p_room_index/')) {
+        return {
+          ok: true,
+          json: async () => ({
+            '4444': { hostName: '방장인덱스', status: 'lobby', guestCount: 2, spectatorCount: 1, heartbeat: now - 1000 }
+          })
+        };
+      }
+      return { ok: true, json: async () => null };
+    }));
+
+    const sig = new FirebaseSignaling('snowball');
+    const indexed = await sig.listRooms(now);
+    expect(indexed).toEqual([
+      { code: '4444', hostName: '방장인덱스', guestCount: 2, spectatorCount: 1, heartbeat: now - 1000 }
+    ]);
+
+    // 2. Fallback to signaling node when index is empty
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.includes('/p2p_room_index/')) {
+        return { ok: true, json: async () => null };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          '1111': {
+            host: { name: '방장A', createdAt: now - 5000 },
+            status: 'lobby',
+            heartbeat: now - 2000,
+            guests: {
+              g1: { name: '친구1' },
+              g2: { name: '관전자', spectator: true }
+            }
+          },
+          '2222': {
+            host: { name: '방장B', createdAt: now - 60000 },
+            status: 'lobby',
+            heartbeat: now - 50000
+          },
+          '3333': {
+            host: { name: '방장C', createdAt: now - 5000 },
+            status: 'playing',
+            heartbeat: now - 1000
+          }
+        })
+      };
+    }));
+
+    const rooms = await sig.listRooms(now);
+    expect(rooms).toEqual([
+      {
+        code: '1111',
+        hostName: '방장A',
+        guestCount: 1,
+        spectatorCount: 1,
+        heartbeat: now - 2000
+      }
+    ]);
+  });
+
+  it('pauses fallback polling once SSE stream opens and resumes on error', () => {
+    const createdEs = [];
+    class FakeEventSource {
+      constructor(url) {
+        this.url = url;
+        this.listeners = {};
+        createdEs.push(this);
+      }
+      addEventListener(type, fn) {
+        this.listeners[type] = fn;
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const sig = new FirebaseSignaling('snowball');
+    sig.listenRelayBroadcast('1234', () => {});
+    expect(sig.pollTimers.has('relay_bcast_1234')).toBe(true);
+
+    // Simulate SSE open -> polling stops
+    createdEs[0].onopen();
+    expect(sig.pollTimers.has('relay_bcast_1234')).toBe(false);
+
+    // Simulate SSE error -> fallback polling resumes
+    createdEs[0].onerror();
+    expect(sig.pollTimers.has('relay_bcast_1234')).toBe(true);
+
+    sig.cleanup();
+  });
+});

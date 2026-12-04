@@ -4,55 +4,14 @@
 // Tier 2: Automatic Firebase RTDB Relay Fallback (100% Guaranteed connection across split school networks)
 
 import { FirebaseSignaling } from '../../../utils/firebaseSignaling';
+import {
+  RTC_CONFIG,
+  P2P_HANDSHAKE_TIMEOUT_MS,
+  generateRoomCode,
+  sanitizeRoomCode
+} from '../../../utils/hybridNetworkBase';
 
-// Multi-tier ICE Servers: Google, Cloudflare, Twilio STUN + Metered Ports 80/443 TURN
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
-  { urls: 'stun:stun3.l.google.com:19302' },
-  { urls: 'stun:stun4.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  { urls: 'stun:global.stun.twilio.com:3478' },
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  {
-    urls: 'turn:global.relay.metered.ca:80',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:443',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:80',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:443',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  }
-];
-
-const P2P_HANDSHAKE_TIMEOUT_MS = 4000; // 4s timeout for direct WebRTC P2P before automatic relay fallback
 const CONNECTION_TOTAL_TIMEOUT_MS = 20000; // 20s overall safety ceiling
-const RTC_CONFIG = {
-  iceServers: ICE_SERVERS,
-  iceCandidatePoolSize: 2
-};
 
 export class SnowballNetworkManager {
   constructor() {
@@ -63,6 +22,7 @@ export class SnowballNetworkManager {
     this.myPeerId = '';
     this.myName = '';
     this.mySkinId = 'penguin';
+    this.isSpectator = false;
     this.connectionMode = 'p2p'; // 'p2p' | 'relay'
 
     // Host State: Map of guestId -> { pc, dc, player, isRelay }
@@ -91,15 +51,12 @@ export class SnowballNetworkManager {
     this.onClientInput = null;
   }
 
-  // Generate random 4-digit numeric code
   static generateRandomCode() {
-    return String(Math.floor(1000 + Math.random() * 9000));
+    return generateRoomCode();
   }
 
-  // Clean numeric code string
   static cleanCode(code) {
-    const digits = String(code || '').replace(/[^0-9]/g, '');
-    return digits.padStart(4, '0').slice(0, 4);
+    return sanitizeRoomCode(code, '0000');
   }
 
   // Emit status message for user UI feedback
@@ -195,7 +152,9 @@ export class SnowballNetworkManager {
   // --- HOST: Handle Incoming Guest WebRTC Offer (Tier 1 P2P) ---
   async handleIncomingGuest(guestId, guestData) {
     if (this.connections.has(guestId)) return;
-    if (this.lobbyPlayers.length >= 8) return;
+    const activePlayerCount = this.lobbyPlayers.filter(p => !p.spectator).length;
+    if (!guestData?.spectator && activePlayerCount >= 8) return;
+    if (this.lobbyPlayers.length >= 16) return;
 
     this._emitStatus(`👋 ${guestData.name || '친구'}님이 입장을 시도합니다...`);
 
@@ -245,13 +204,15 @@ export class SnowballNetworkManager {
   // --- HOST: Setup DataChannel for Connected Guest (P2P Mode) ---
   setupHostDataChannel(guestId, pc, dc, guestData) {
     dc.onopen = () => {
+      const activeCount = this.lobbyPlayers.filter(p => !p.spectator).length;
       const newPlayer = {
         id: guestId,
         name: (guestData.name || `참가자-${this.lobbyPlayers.length + 1}`).trim(),
         skinId: guestData.skinId || 'snowman',
+        spectator: Boolean(guestData.spectator),
         isHost: false,
         isReady: true,
-        slotIndex: this.lobbyPlayers.length,
+        slotIndex: guestData.spectator ? -1 : activeCount,
         isRelay: false
       };
 
@@ -300,15 +261,18 @@ export class SnowballNetworkManager {
       const existing = this.connections.get(guestId);
       if (!existing.isRelay) return; // Already connected via P2P
     }
-    if (this.lobbyPlayers.length >= 8) return;
+    const activeCount = this.lobbyPlayers.filter(p => !p.spectator && p.id !== guestId).length;
+    if (!relayData?.spectator && activeCount >= 8) return;
+    if (this.lobbyPlayers.length >= 16) return;
 
     const newPlayer = {
       id: guestId,
       name: (relayData.name || `참가자-${this.lobbyPlayers.length + 1}`).trim(),
       skinId: relayData.skinId || 'snowman',
+      spectator: Boolean(relayData.spectator),
       isHost: false,
       isReady: true,
-      slotIndex: this.lobbyPlayers.length,
+      slotIndex: relayData.spectator ? -1 : activeCount,
       isRelay: true
     };
 
@@ -380,7 +344,7 @@ export class SnowballNetworkManager {
   }
 
   // --- GUEST: Join Room (Tier 1 WebRTC P2P -> Automatic Tier 2 Firebase Relay Fallback) ---
-  joinRoom(numericCode, playerName, skinId = 'snowman') {
+  joinRoom(numericCode, playerName, skinId = 'snowman', options = {}) {
     return new Promise(async (resolve, reject) => {
       this.disconnect();
 
@@ -389,6 +353,7 @@ export class SnowballNetworkManager {
       this.isHost = false;
       this.myName = (playerName || '도촌친구').trim();
       this.mySkinId = skinId;
+      this.isSpectator = Boolean(options?.isSpectator);
       const guestId = `g_${Math.random().toString(36).slice(2, 9)}`;
       this.myPeerId = guestId;
       this.connectionMode = 'p2p';
@@ -468,7 +433,8 @@ export class SnowballNetworkManager {
             type: 'JOIN_LOBBY',
             id: guestId,
             name: this.myName,
-            skinId: this.mySkinId
+            skinId: this.mySkinId,
+            spectator: this.isSpectator
           });
         } catch (err) {
           console.error('[Relay Fallback Error]', err);
@@ -567,7 +533,8 @@ export class SnowballNetworkManager {
           guestId,
           {
             name: this.myName,
-            skinId: this.mySkinId
+            skinId: this.mySkinId,
+            spectator: this.isSpectator
           },
           offer
         );
@@ -658,7 +625,7 @@ export class SnowballNetworkManager {
 
   // --- Guest sends Input to Host (P2P: Real-time, Relay: 10Hz Throttled) ---
   guestSendInput(inputData) {
-    if (this.isHost) return;
+    if (this.isHost || this.isSpectator) return;
 
     const payload = {
       type: 'CLIENT_INPUT',
@@ -768,6 +735,7 @@ export class SnowballNetworkManager {
     }
 
     this.isHost = false;
+    this.isSpectator = false;
     this.roomCode = '';
     this.myPeerId = '';
     this.connectionMode = 'p2p';

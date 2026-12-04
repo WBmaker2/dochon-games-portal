@@ -1,17 +1,23 @@
 {
   "rules": {
     ".read": true,
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
+    },
     "leaderboards": {
       "$game": {
+        ".indexOn": ["score", "timestamp"],
         ".write": false,
         "$entry": {
-          ".write": "data.val() == null || (newData.child('score').val() > data.child('score').val() && newData.child('name').val() == data.child('name').val())",
+          ".write": "(auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).val() === true)) || data.val() == null || (newData.child('score').val() > data.child('score').val() && newData.child('name').val() == data.child('name').val())",
           ".validate": "newData.hasChildren(['name', 'score']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16 && newData.child('score').isNumber() && newData.child('score').val() > 100 && newData.child('score').val() <= 100000000"
         }
       }
     },
     "p2p_signaling": {
       "$gameId": {
+        ".indexOn": ["status", "heartbeat"],
         "$roomCode": {
           ".write": true,
           "host": {
@@ -23,6 +29,15 @@
           "heartbeat": {
             ".validate": "newData.isNumber() && newData.val() > 0"
           }
+        }
+      }
+    },
+    "p2p_room_index": {
+      "$gameId": {
+        ".indexOn": ["status", "heartbeat"],
+        "$roomCode": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['hostName', 'status', 'heartbeat']) && newData.child('hostName').isString() && newData.child('hostName').val().length >= 1 && newData.child('hostName').val().length <= 16 && (newData.child('status').val() == 'lobby' || newData.child('status').val() == 'playing' || newData.child('status').val() == 'ended') && newData.child('heartbeat').isNumber() && newData.child('heartbeat').val() > 0"
         }
       }
     }

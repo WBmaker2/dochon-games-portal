@@ -25,6 +25,7 @@ export class SnowballLogic {
     networkPlayers = [],
     myPeerId = 'local',
     mySkinId = 'penguin',
+    isSpectator = false,
     onGameOver = null,
     onStateChange = null
   }) {
@@ -34,6 +35,7 @@ export class SnowballLogic {
     this.networkPlayers = networkPlayers;
     this.myPeerId = myPeerId;
     this.mySkinId = mySkinId;
+    this.isSpectator = Boolean(isSpectator);
     this.onGameOver = onGameOver;
     this.onStateChange = onStateChange;
 
@@ -93,7 +95,31 @@ export class SnowballLogic {
         this.applyNetworkSnapshot(snapshot);
       };
       snowballNet.onGameOver = (data) => {
-        this.handleMatchEnd(data.stats);
+        const rawStats = data?.stats;
+        if (!rawStats) return;
+        const list = Array.isArray(rawStats.allPlayers) ? rawStats.allPlayers : [];
+        const mySummary = this.isSpectator ? null : list.find(p => p.id === this.myPeerId);
+        const personalizedStats = this.isSpectator
+          ? {
+              ...rawStats,
+              isVictory: false,
+              isSpectator: true,
+              rank: 0,
+              kills: 0,
+              totalScore: 0
+            }
+          : mySummary
+            ? {
+                ...rawStats,
+                isVictory: mySummary.rank === 1,
+                isSpectator: false,
+                rank: mySummary.rank,
+                kills: mySummary.kills,
+                survivalSeconds: mySummary.survivalSeconds,
+                totalScore: mySummary.totalScore
+              }
+            : rawStats;
+        this.handleMatchEnd(personalizedStats);
       };
     }
   }
@@ -176,12 +202,13 @@ export class SnowballLogic {
         });
       }
     } else {
-      // P2P Multiplayer Mode
-      const totalCount = this.networkPlayers.length;
+      // P2P Multiplayer Mode (exclude spectators from arena spawns)
+      const activeNetworkPlayers = this.networkPlayers.filter(p => !p.spectator);
+      const totalCount = activeNetworkPlayers.length;
       const angleStep = (Math.PI * 2) / Math.max(totalCount, 2);
       const spawnDist = 180;
 
-      this.networkPlayers.forEach((p, idx) => {
+      activeNetworkPlayers.forEach((p, idx) => {
         const pAngle = angleStep * idx;
         const pSkin = CHARACTER_SKINS.find(s => s.id === p.skinId) || CHARACTER_SKINS[idx % CHARACTER_SKINS.length];
         this.players.push({
@@ -282,6 +309,10 @@ export class SnowballLogic {
   }
 
   getLocalPlayer() {
+    if (this.isSpectator) return null;
+    if (this.networkMode !== 'local') {
+      return this.players.find(p => p.id === this.myPeerId) || null;
+    }
     return this.players.find(p => p.id === this.myPeerId) || this.players[0];
   }
 
@@ -853,24 +884,24 @@ export class SnowballLogic {
       // Sort: 1st rank to last rank
       allPlayersSummary.sort((a, b) => a.rank - b.rank);
 
-      const me = this.getLocalPlayer();
-      const mySummary = allPlayersSummary.find(p => p.id === this.myPeerId) || allPlayersSummary[0];
+      const mySummary = this.isSpectator ? null : (allPlayersSummary.find(p => p.id === this.myPeerId) || allPlayersSummary[0]);
       const mvp = allPlayersSummary[0];
 
       const matchStats = {
-        isVictory: mySummary.rank === 1,
-        rank: mySummary.rank,
+        isVictory: mySummary ? mySummary.rank === 1 : false,
+        isSpectator: this.isSpectator,
+        rank: mySummary ? mySummary.rank : 0,
         totalPlayers: this.players.length,
-        kills: mySummary.kills,
-        survivalSeconds: mySummary.survivalSeconds,
-        totalScore: mySummary.totalScore,
+        kills: mySummary ? mySummary.kills : 0,
+        survivalSeconds: mySummary ? mySummary.survivalSeconds : Math.floor(this.matchTime),
+        totalScore: mySummary ? mySummary.totalScore : 0,
         winnerName: mvp ? mvp.name : '생존자 없음',
         mvp,
         allPlayers: allPlayersSummary,
         playMode: this.networkMode === 'local' ? 'SOLO' : 'P2P'
       };
 
-      if (mySummary.rank === 1) {
+      if (mySummary && mySummary.rank === 1) {
         snowballAudio.playWin();
         this.addVictoryConfetti();
       }
@@ -1046,6 +1077,22 @@ export class SnowballLogic {
 
     // Update projectiles
     this.projectiles = snapshot.projectiles || [];
+
+    // Update guest/spectator HUD stats
+    if (this.onStateChange) {
+      const alivePlayers = this.players.filter(p => p.isAlive);
+      const me = this.getLocalPlayer();
+      this.onStateChange({
+        aliveCount: alivePlayers.length,
+        totalPlayers: this.players.length,
+        myKills: me ? me.kills : 0,
+        mySnowballSize: me ? me.snowballRadius : 0,
+        matchTime: Math.floor(this.matchTime),
+        arenaRadius: Math.floor(this.currentRadius),
+        isShrinking: this.isShrinking,
+        shrinkWarning: this.isShrinkWarning()
+      });
+    }
   }
 
   // ==========================================

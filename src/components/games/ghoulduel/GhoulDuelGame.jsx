@@ -7,6 +7,8 @@ import GhoulDuelHowToPlayModal from './GhoulDuelHowToPlayModal';
 import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
+import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
   Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
   Sparkles, Flame, Zap, Award, CheckCircle2, User, Send, Play,
@@ -43,7 +45,7 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
   // P2P State
-  const [p2pCode, setP2pCode] = useState(() => GhoulDuelNetworkManager.generateRandomCode());
+  const [p2pCode, setP2pCode] = useState(() => readRoomInviteCode() || GhoulDuelNetworkManager.generateRandomCode());
   const [p2pName, setP2pName] = useState('');
   const [p2pIsHost, setP2pIsHost] = useState(false);
   const [p2pPlayers, setP2pPlayers] = useState([]);
@@ -51,6 +53,12 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
   const [p2pError, setP2pError] = useState('');
   const [p2pStatus, setP2pStatus] = useState(''); // Real-time connection status message
   const [copiedCode, setCopiedCode] = useState(false);
+
+  useEffect(() => {
+    if (readRoomInviteCode()) {
+      setPlayMode('P2P');
+    }
+  }, []);
 
   // Final Match Result State
   const [gameResult, setGameResult] = useState(null);
@@ -630,6 +638,13 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
                       <span>{p2pConnecting ? '접속 중...' : '방 참가하기'}</span>
                     </button>
                   </div>
+
+                  <MultiplayerRoomBrowser
+                    gameId="ghoulduel"
+                    signaling={ghoulNet.signaling}
+                    showRoomList={true}
+                    onSelectRoom={(code) => setP2pCode(code)}
+                  />
                 </div>
               )}
             </div>
@@ -669,6 +684,14 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
                 <div className="lobby-code-display">
                   <span className="lobby-code-large-num">{p2pCode}</span>
                 </div>
+              </div>
+
+              <div style={{ width: '100%', marginBottom: '8px' }}>
+                <MultiplayerRoomBrowser
+                  gameId="ghoulduel"
+                  roomCode={p2pCode}
+                  showInviteCopy={true}
+                />
               </div>
 
               {p2pError && <div className="p2p-error-banner">{p2pError}</div>}

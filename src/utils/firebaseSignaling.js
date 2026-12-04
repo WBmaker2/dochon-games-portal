@@ -1,8 +1,10 @@
 // Dochon Games Portal - Dedicated Firebase RTDB WebRTC Signaling Engine
 // Zero external PeerJS cloud dependencies - 100% Native W3C WebRTC & Browser EventSource
-// Base Path: /leaderboards/p2p_signaling/${gameId}/${roomCode}
+// Base Path: /p2p_signaling/${gameId}/${roomCode}
 
-const DB_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards/p2p_signaling';
+const DB_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_signaling';
+const ROOM_INDEX_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_room_index';
+const STALE_ROOM_PRUNE_MS = 120000; // 2 minutes inactivity threshold for opportunistic cleanup
 
 export class FirebaseSignaling {
   constructor(gameId = 'ghoulduel') {
@@ -11,6 +13,8 @@ export class FirebaseSignaling {
     this.watchdogTimer = null;
     this.eventSources = new Map(); // key -> EventSource
     this.pollTimers = new Map();   // key -> interval
+    this._pageHideHandler = null;
+    this._activeHostRoom = '';
   }
 
   _getRoomUrl(roomCode, subPath = '') {
@@ -19,8 +23,184 @@ export class FirebaseSignaling {
     return `${DB_BASE_URL}/${this.gameId}/${cleanCode}${path}.json`;
   }
 
+  _getRoomIndexUrl(roomCode) {
+    const cleanCode = String(roomCode || '').trim();
+    return `${ROOM_INDEX_BASE_URL}/${this.gameId}/${cleanCode}.json`;
+  }
+
+  async _syncRoomIndex(roomCode, payload) {
+    try {
+      await fetch(this._getRoomIndexUrl(roomCode), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      // Lightweight index sync is best-effort
+    }
+  }
+
+  async _patchRoomIndex(roomCode, patch) {
+    try {
+      await fetch(this._getRoomIndexUrl(roomCode), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+    } catch {
+      // Lightweight index patch is best-effort
+    }
+  }
+
+  async _deleteRoomIndex(roomCode) {
+    try {
+      await fetch(this._getRoomIndexUrl(roomCode), { method: 'DELETE' });
+    } catch {
+      // Ignore cleanup error
+    }
+  }
+
+  _clearSubscription(key) {
+    if (this.eventSources.has(key)) {
+      try { this.eventSources.get(key).close(); } catch { /* ignore */ }
+      this.eventSources.delete(key);
+    }
+    if (this.pollTimers.has(key)) {
+      clearInterval(this.pollTimers.get(key));
+      this.pollTimers.delete(key);
+    }
+  }
+
+  /**
+   * Adaptive SSE + Fallback Polling:
+   * - Starts fallback polling until SSE connects (onopen).
+   * - Once SSE stream is open, pauses polling to cut RTDB read traffic by >80%.
+   * - Automatically resumes fallback polling if SSE errors or closes.
+   */
+  _subscribeSseWithAdaptivePoll({ key, sseUrl, pollMs, onSseEvent, onPollData, shouldStopPoll }) {
+    this._clearSubscription(key);
+
+    const startPolling = () => {
+      if (this.pollTimers.has(key)) return;
+      const timer = setInterval(async () => {
+        if (shouldStopPoll && shouldStopPoll()) {
+          this._clearSubscription(key);
+          return;
+        }
+        try {
+          const res = await fetch(sseUrl);
+          if (res.ok) {
+            const data = await res.json();
+            onPollData(data);
+          }
+        } catch {
+          // Tolerate transient network errors
+        }
+      }, pollMs);
+      this.pollTimers.set(key, timer);
+    };
+
+    const stopPolling = () => {
+      if (this.pollTimers.has(key)) {
+        clearInterval(this.pollTimers.get(key));
+        this.pollTimers.delete(key);
+      }
+    };
+
+    // Start polling right away until SSE confirms open
+    startPolling();
+
+    if (typeof EventSource !== 'undefined') {
+      try {
+        const es = new EventSource(sseUrl);
+        es.onopen = () => {
+          stopPolling();
+        };
+        es.onerror = () => {
+          startPolling();
+        };
+        es.addEventListener('put', (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed) onSseEvent('put', parsed);
+          } catch {
+            // Ignore malformed SSE payload
+          }
+        });
+        es.addEventListener('patch', (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed) onSseEvent('patch', parsed);
+          } catch {
+            // Ignore malformed SSE payload
+          }
+        });
+        this.eventSources.set(key, es);
+      } catch {
+        // Keep polling active if EventSource construction fails
+      }
+    }
+  }
+
+  _registerPageHideCleanup(roomCode) {
+    this._unregisterPageHideCleanup();
+    if (typeof window === 'undefined') return;
+    const cleanCode = String(roomCode || '').trim();
+    this._activeHostRoom = cleanCode;
+    const url = this._getRoomUrl(cleanCode);
+    const indexUrl = this._getRoomIndexUrl(cleanCode);
+    this._pageHideHandler = () => {
+      try {
+        fetch(url, { method: 'DELETE', keepalive: true }).catch(() => {});
+        fetch(indexUrl, { method: 'DELETE', keepalive: true }).catch(() => {});
+      } catch {
+        // Ignore unload errors
+      }
+    };
+    window.addEventListener('pagehide', this._pageHideHandler);
+  }
+
+  _unregisterPageHideCleanup() {
+    if (typeof window !== 'undefined' && this._pageHideHandler) {
+      window.removeEventListener('pagehide', this._pageHideHandler);
+    }
+    this._pageHideHandler = null;
+    this._activeHostRoom = '';
+  }
+
+  async _pruneExpiredRooms(excludeRoomCode = '') {
+    try {
+      const res = await fetch(`${DB_BASE_URL}/${this.gameId}.json?shallow=true`);
+      if (!res.ok) return;
+      const shallow = await res.json();
+      if (!shallow || typeof shallow !== 'object') return;
+      const codes = Object.keys(shallow).filter(c => c !== excludeRoomCode);
+      if (codes.length <= 3) return; // Skip full read when room count is tiny
+
+      const fullRes = await fetch(`${DB_BASE_URL}/${this.gameId}.json`);
+      if (!fullRes.ok) return;
+      const allRooms = await fullRes.json();
+      if (!allRooms || typeof allRooms !== 'object') return;
+      const now = Date.now();
+      const staleCodes = Object.entries(allRooms)
+        .filter(([code, room]) => {
+          if (code === excludeRoomCode || !room) return false;
+          const lastActive = room.heartbeat || room.host?.createdAt || 0;
+          return now - lastActive > STALE_ROOM_PRUNE_MS;
+        })
+        .map(([code]) => code)
+        .slice(0, 5);
+
+      await Promise.all(
+        staleCodes.map(code => fetch(this._getRoomUrl(code), { method: 'DELETE' }).catch(() => {}))
+      );
+    } catch {
+      // Opportunistic cleanup; never block room creation
+    }
+  }
+
   // --- Host: Create a Room in Firebase RTDB ---
-  async createRoom(roomCode, hostData) {
+  async createRoom(roomCode, hostData = {}) {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode);
 
@@ -39,15 +219,15 @@ export class FirebaseSignaling {
       }
     } catch (err) {
       if (err.message && err.message.includes('이미 다른 방장이')) throw err;
-      // If fetch fails, proceed with room creation
     }
 
-    // 2. Write initial room state
+    // 2. Write initial room state (clamp host name to 1..16 chars per database.rules.json)
     const now = Date.now();
+    const safeHostName = (String(hostData.name || '방장').trim() || '방장').slice(0, 16);
     const initialPayload = {
       host: {
         id: 'host',
-        name: (hostData.name || '방장').trim(),
+        name: safeHostName,
         team: hostData.team || 'green',
         createdAt: now
       },
@@ -66,8 +246,17 @@ export class FirebaseSignaling {
       throw new Error(`방 생성 실패 (HTTP ${res.status}). 네트워크 상태를 확인해 주세요.`);
     }
 
-    // 3. Start 8-second Heartbeat
+    // 3. Sync lightweight room index + Start 8-second Heartbeat + pagehide cleanup
+    this._syncRoomIndex(cleanCode, {
+      hostName: safeHostName,
+      status: 'lobby',
+      guestCount: 0,
+      spectatorCount: 0,
+      heartbeat: now
+    });
     this.startHeartbeat(cleanCode);
+    this._registerPageHideCleanup(cleanCode);
+    this._pruneExpiredRooms(cleanCode);
 
     return cleanCode;
   }
@@ -79,13 +268,15 @@ export class FirebaseSignaling {
     const heartbeatUrl = this._getRoomUrl(cleanCode);
 
     this.heartbeatTimer = setInterval(async () => {
+      const ts = Date.now();
       try {
         await fetch(heartbeatUrl, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ heartbeat: Date.now() })
+          body: JSON.stringify({ heartbeat: ts })
         });
-      } catch (e) {
+        this._patchRoomIndex(cleanCode, { heartbeat: ts });
+      } catch {
         // Silently tolerate temporary network blips
       }
     }, 8000);
@@ -98,9 +289,7 @@ export class FirebaseSignaling {
     }
   }
 
-  // --- Guest: Host heartbeat watchdog (used in relay mode where dc close
-  // events do not fire). Polls the room node; if the host heartbeat stays
-  // stale for staleAfterMs, calls onHostLost once.
+  // --- Guest: Host heartbeat watchdog ---
   startHostWatchdog(roomCode, onHostLost, staleAfterMs = 35000, intervalMs = 10000) {
     this.stopHostWatchdog();
     if (typeof onHostLost !== 'function') return;
@@ -123,7 +312,7 @@ export class FirebaseSignaling {
           this.stopHostWatchdog();
           onHostLost();
         }
-      } catch (e) {
+      } catch {
         // Tolerate transient network blips; the next tick retries.
       }
     }, intervalMs);
@@ -137,6 +326,31 @@ export class FirebaseSignaling {
   }
 
   async listRooms(now = Date.now()) {
+    // 1. Prefer lightweight room index (avoids downloading SDP/ICE/relay payloads)
+    try {
+      const idxRes = await fetch(`${ROOM_INDEX_BASE_URL}/${this.gameId}.json`);
+      if (idxRes.ok) {
+        const idxData = await idxRes.json();
+        if (idxData && typeof idxData === 'object') {
+          const indexedRooms = Object.entries(idxData)
+            .filter(([, meta]) => meta && meta.hostName && meta.status === 'lobby')
+            .filter(([, meta]) => now - (meta.heartbeat || 0) < 35000)
+            .map(([code, meta]) => ({
+              code: String(code),
+              hostName: meta.hostName || '방장',
+              guestCount: Number(meta.guestCount) || 0,
+              spectatorCount: Number(meta.spectatorCount) || 0,
+              heartbeat: meta.heartbeat || 0
+            }))
+            .sort((a, b) => b.heartbeat - a.heartbeat);
+          if (indexedRooms.length > 0) return indexedRooms;
+        }
+      }
+    } catch {
+      // Fallback to signaling root scan
+    }
+
+    // 2. Fallback: scan signaling node for rooms created by older clients
     try {
       const res = await fetch(`${DB_BASE_URL}/${this.gameId}.json`);
       if (!res.ok) return [];
@@ -145,12 +359,17 @@ export class FirebaseSignaling {
       return Object.entries(data)
         .filter(([, room]) => room && room.host && room.status === 'lobby')
         .filter(([, room]) => now - (room.heartbeat || room.host.createdAt || 0) < 35000)
-        .map(([code, room]) => ({
-          code: String(code),
-          hostName: room.host.name || '방장',
-          guestCount: room.guests ? Object.keys(room.guests).length : 0,
-          heartbeat: room.heartbeat || 0
-        }))
+        .map(([code, room]) => {
+          const guestValues = room.guests ? Object.values(room.guests) : [];
+          const spectatorCount = guestValues.filter(g => g && g.spectator).length;
+          return {
+            code: String(code),
+            hostName: room.host.name || '방장',
+            guestCount: guestValues.length - spectatorCount,
+            spectatorCount,
+            heartbeat: room.heartbeat || 0
+          };
+        })
         .sort((a, b) => b.heartbeat - a.heartbeat);
     } catch {
       return [];
@@ -202,51 +421,27 @@ export class FirebaseSignaling {
       });
     };
 
-    // 1. Primary: Native Browser EventSource (SSE)
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) {
-            if (parsed.path === '/') {
-              handleGuestsData(parsed.data);
-            } else {
-              // Specific guest update like "/g_1234"
-              const key = parsed.path.replace(/^\//, '').split('/')[0];
-              if (key && parsed.data.offer) {
-                handleGuestsData({ [key]: parsed.data });
-              }
+    this._subscribeSseWithAdaptivePoll({
+      key: `guests_${cleanCode}`,
+      sseUrl,
+      pollMs: 1500,
+      onSseEvent: (type, parsed) => {
+        if (!parsed.data) return;
+        if (type === 'put') {
+          if (parsed.path === '/') {
+            handleGuestsData(parsed.data);
+          } else {
+            const key = parsed.path.replace(/^\//, '').split('/')[0];
+            if (key && parsed.data.offer) {
+              handleGuestsData({ [key]: parsed.data });
             }
           }
-        } catch (err) {}
-      });
-
-      es.addEventListener('patch', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleGuestsData(parsed.data);
-        } catch (err) {}
-      });
-
-      this.eventSources.set(`guests_${cleanCode}`, es);
-    } catch (e) {
-      console.warn('EventSource not supported, using fallback polling:', e);
-    }
-
-    // 2. Secondary: Robust Fallback Polling (every 1.5s) to guarantee zero packet loss
-    const pollInterval = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleGuestsData(data);
+        } else if (type === 'patch') {
+          handleGuestsData(parsed.data);
         }
-      } catch (e) {}
-    }, 1500);
-
-    this.pollTimers.set(`guests_${cleanCode}`, pollInterval);
+      },
+      onPollData: handleGuestsData
+    });
   }
 
   // --- Host: Send SDP Answer to Guest ---
@@ -280,7 +475,9 @@ export class FirebaseSignaling {
           sdpMLineIndex: candidate.sdpMLineIndex
         })
       });
-    } catch (e) {}
+    } catch {
+      // Ignore candidate send failure
+    }
   }
 
   // --- Host: Listen for Guest ICE Candidates ---
@@ -302,29 +499,21 @@ export class FirebaseSignaling {
       });
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleCandidates(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`gcand_${guestId}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleCandidates(data);
+    this._subscribeSseWithAdaptivePoll({
+      key: `gcand_${guestId}`,
+      sseUrl,
+      pollMs: 1200,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) {
+          if (parsed.path === '/') handleCandidates(parsed.data);
+          else {
+            const key = parsed.path.replace(/^\//, '').split('/')[0];
+            if (key) handleCandidates({ [key]: parsed.data });
+          }
         }
-      } catch (e) {}
-    }, 1200);
-
-    this.pollTimers.set(`gcand_${guestId}`, poll);
+      },
+      onPollData: handleCandidates
+    });
   }
 
   // --- Guest: Join Room with SDP Offer ---
@@ -332,10 +521,12 @@ export class FirebaseSignaling {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode, `guests/${guestId}`);
 
+    const safeGuestName = (String(guestInfo.name || '도촌 학생').trim() || '도촌 학생').slice(0, 16);
     const payload = {
       id: guestId,
-      name: (guestInfo.name || '도촌 학생').trim(),
+      name: safeGuestName,
       team: guestInfo.team || 'purple',
+      spectator: Boolean(guestInfo.spectator),
       offer: {
         type: offer.type,
         sdp: offer.sdp
@@ -364,34 +555,21 @@ export class FirebaseSignaling {
       if (answered || !data) return;
       if (data.type === 'answer' && data.sdp) {
         answered = true;
+        this._clearSubscription(`ans_${guestId}`);
         onAnswer(data);
       }
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleAnswer(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`ans_${guestId}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      if (answered) return;
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleAnswer(data);
-        }
-      } catch (e) {}
-    }, 800);
-
-    this.pollTimers.set(`ans_${guestId}`, poll);
+    this._subscribeSseWithAdaptivePoll({
+      key: `ans_${guestId}`,
+      sseUrl,
+      pollMs: 800,
+      shouldStopPoll: () => answered,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) handleAnswer(parsed.data);
+      },
+      onPollData: handleAnswer
+    });
   }
 
   // --- Guest: Push Guest ICE Candidate for Host ---
@@ -410,7 +588,9 @@ export class FirebaseSignaling {
           sdpMLineIndex: candidate.sdpMLineIndex
         })
       });
-    } catch (e) {}
+    } catch {
+      // Ignore candidate send failure
+    }
   }
 
   // --- Guest: Listen for Host ICE Candidates ---
@@ -432,60 +612,41 @@ export class FirebaseSignaling {
       });
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleCandidates(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`hcand_${guestId}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleCandidates(data);
+    this._subscribeSseWithAdaptivePoll({
+      key: `hcand_${guestId}`,
+      sseUrl,
+      pollMs: 1200,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) {
+          if (parsed.path === '/') handleCandidates(parsed.data);
+          else {
+            const key = parsed.path.replace(/^\//, '').split('/')[0];
+            if (key) handleCandidates({ [key]: parsed.data });
+          }
         }
-      } catch (e) {}
-    }, 1200);
-
-    this.pollTimers.set(`hcand_${guestId}`, poll);
+      },
+      onPollData: handleCandidates
+    });
   }
 
-  // --- Cleanup Signaling Data for Guest (Leaves Database 0 Bytes) ---
+  // --- Cleanup Signaling Data for Guest ---
   async cleanupGuestSignaling(roomCode, guestId) {
     const cleanCode = String(roomCode || '').trim();
-
-    // Close listeners
     const esKeys = [`ans_${guestId}`, `gcand_${guestId}`, `hcand_${guestId}`];
-    esKeys.forEach((k) => {
-      if (this.eventSources.has(k)) {
-        try { this.eventSources.get(k).close(); } catch (e) {}
-        this.eventSources.delete(k);
-      }
-      if (this.pollTimers.has(k)) {
-        clearInterval(this.pollTimers.get(k));
-        this.pollTimers.delete(k);
-      }
-    });
+    esKeys.forEach((k) => this._clearSubscription(k));
 
-    // Delete guest signaling node from Firebase
     const url = this._getRoomUrl(cleanCode, `guests/${guestId}`);
     try {
       await fetch(url, { method: 'DELETE' });
-    } catch (e) {}
+    } catch {
+      // Ignore cleanup error
+    }
   }
 
   // ==========================================
   // --- REAL-TIME RELAY FALLBACK SUBSYSTEM ---
   // ==========================================
 
-  // --- Guest: Send Relay Message to Host ---
   async sendRelayGuestMessage(roomCode, guestId, msg) {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode, `relays/${guestId}/guest_msg`);
@@ -495,10 +656,11 @@ export class FirebaseSignaling {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...msg, _ts: Date.now() })
       });
-    } catch (e) {}
+    } catch {
+      // Ignore transient relay error
+    }
   }
 
-  // --- Host: Send Relay Message to Guest ---
   async sendRelayHostMessage(roomCode, guestId, msg) {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode, `relays/${guestId}/host_msg`);
@@ -508,10 +670,11 @@ export class FirebaseSignaling {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...msg, _ts: Date.now() })
       });
-    } catch (e) {}
+    } catch {
+      // Ignore transient relay error
+    }
   }
 
-  // --- Guest: Listen to Relay Messages from Host ---
   listenRelayHostMessages(roomCode, guestId, onMessage) {
     const cleanCode = String(roomCode || '').trim();
     const sseUrl = `${DB_BASE_URL}/${this.gameId}/${cleanCode}/relays/${guestId}/host_msg.json`;
@@ -525,32 +688,17 @@ export class FirebaseSignaling {
       }
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleMsg(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`relay_host_${guestId}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleMsg(data);
-        }
-      } catch (e) {}
-    }, 250);
-
-    this.pollTimers.set(`relay_host_${guestId}`, poll);
+    this._subscribeSseWithAdaptivePoll({
+      key: `relay_host_${guestId}`,
+      sseUrl,
+      pollMs: 250,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) handleMsg(parsed.data);
+      },
+      onPollData: handleMsg
+    });
   }
 
-  // --- Host: Listen to Relay Messages from Specific Guest ---
   listenRelayGuestMessages(roomCode, guestId, onMessage) {
     const cleanCode = String(roomCode || '').trim();
     const sseUrl = `${DB_BASE_URL}/${this.gameId}/${cleanCode}/relays/${guestId}/guest_msg.json`;
@@ -564,32 +712,17 @@ export class FirebaseSignaling {
       }
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleMsg(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`relay_guest_${guestId}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleMsg(data);
-        }
-      } catch (e) {}
-    }, 250);
-
-    this.pollTimers.set(`relay_guest_${guestId}`, poll);
+    this._subscribeSseWithAdaptivePoll({
+      key: `relay_guest_${guestId}`,
+      sseUrl,
+      pollMs: 250,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) handleMsg(parsed.data);
+      },
+      onPollData: handleMsg
+    });
   }
 
-  // --- Host: Listen to Any Guest Entering Relay Mode ---
   listenAllRelays(roomCode, onGuestRelayJoin) {
     const cleanCode = String(roomCode || '').trim();
     const sseUrl = `${DB_BASE_URL}/${this.gameId}/${cleanCode}/relays.json`;
@@ -608,38 +741,22 @@ export class FirebaseSignaling {
       });
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) {
-            if (parsed.path === '/') checkRelays(parsed.data);
-            else {
-              const gid = parsed.path.replace(/^\//, '').split('/')[0];
-              if (gid) checkRelays({ [gid]: parsed.data });
-            }
-          }
-        } catch (err) {}
-      });
-      this.eventSources.set(`relays_${cleanCode}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          checkRelays(data);
+    this._subscribeSseWithAdaptivePoll({
+      key: `relays_${cleanCode}`,
+      sseUrl,
+      pollMs: 1000,
+      onSseEvent: (_type, parsed) => {
+        if (!parsed.data) return;
+        if (parsed.path === '/') checkRelays(parsed.data);
+        else {
+          const gid = parsed.path.replace(/^\//, '').split('/')[0];
+          if (gid) checkRelays({ [gid]: parsed.data });
         }
-      } catch (e) {}
-    }, 1000);
-
-    this.pollTimers.set(`relays_${cleanCode}`, poll);
+      },
+      onPollData: checkRelays
+    });
   }
 
-  // --- Host: Broadcast Message to All Relay Guests (Snapshot, Events, Lobby) ---
   async broadcastRelay(roomCode, msg) {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode, 'relays/broadcast');
@@ -649,10 +766,11 @@ export class FirebaseSignaling {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...msg, _ts: Date.now() })
       });
-    } catch (e) {}
+    } catch {
+      // Ignore transient relay error
+    }
   }
 
-  // --- Guest: Listen to Host Broadcasts (Snapshot, Events, Lobby) ---
   listenRelayBroadcast(roomCode, onMessage) {
     const cleanCode = String(roomCode || '').trim();
     const sseUrl = `${DB_BASE_URL}/${this.gameId}/${cleanCode}/relays/broadcast.json`;
@@ -666,53 +784,29 @@ export class FirebaseSignaling {
       }
     };
 
-    let es = null;
-    try {
-      es = new EventSource(sseUrl);
-      es.addEventListener('put', (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && parsed.data) handleMsg(parsed.data);
-        } catch (err) {}
-      });
-      this.eventSources.set(`relay_bcast_${cleanCode}`, es);
-    } catch (e) {}
-
-    const poll = setInterval(async () => {
-      try {
-        const res = await fetch(sseUrl);
-        if (res.ok) {
-          const data = await res.json();
-          handleMsg(data);
-        }
-      } catch (e) {}
-    }, 150);
-
-    this.pollTimers.set(`relay_bcast_${cleanCode}`, poll);
+    this._subscribeSseWithAdaptivePoll({
+      key: `relay_bcast_${cleanCode}`,
+      sseUrl,
+      pollMs: 150,
+      onSseEvent: (_type, parsed) => {
+        if (parsed.data) handleMsg(parsed.data);
+      },
+      onPollData: handleMsg
+    });
   }
 
-  // --- Cleanup Specific Relay Node ---
   async cleanupRelay(roomCode, guestId) {
     const cleanCode = String(roomCode || '').trim();
-    const keys = [`relay_host_${guestId}`, `relay_guest_${guestId}`];
-    keys.forEach((k) => {
-      if (this.eventSources.has(k)) {
-        try { this.eventSources.get(k).close(); } catch (e) {}
-        this.eventSources.delete(k);
-      }
-      if (this.pollTimers.has(k)) {
-        clearInterval(this.pollTimers.get(k));
-        this.pollTimers.delete(k);
-      }
-    });
+    [`relay_host_${guestId}`, `relay_guest_${guestId}`].forEach((k) => this._clearSubscription(k));
 
     const url = this._getRoomUrl(cleanCode, `relays/${guestId}`);
     try {
       await fetch(url, { method: 'DELETE' });
-    } catch (e) {}
+    } catch {
+      // Ignore cleanup error
+    }
   }
 
-  // --- Update Room Status (e.g. 'playing') ---
   async updateRoomStatus(roomCode, status = 'playing') {
     const cleanCode = String(roomCode || '').trim();
     const url = this._getRoomUrl(cleanCode);
@@ -722,20 +816,22 @@ export class FirebaseSignaling {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       });
-    } catch (e) {}
+      this._patchRoomIndex(cleanCode, { status });
+    } catch {
+      // Ignore status update error
+    }
   }
 
-  // --- Close Room Alias ---
   async closeRoom(roomCode) {
     return this.cleanupRoom(roomCode);
   }
 
-  // --- General Cleanup for Listeners ---
   cleanup() {
     this.stopHeartbeat();
     this.stopHostWatchdog();
+    this._unregisterPageHideCleanup();
     this.eventSources.forEach((es) => {
-      try { es.close(); } catch (e) {}
+      try { es.close(); } catch { /* ignore */ }
     });
     this.eventSources.clear();
     this.pollTimers.forEach((timer) => {
@@ -744,15 +840,17 @@ export class FirebaseSignaling {
     this.pollTimers.clear();
   }
 
-  // --- Cleanup Entire Room (When Host Leaves or Match Ends) ---
   async cleanupRoom(roomCode) {
     this.cleanup();
     const cleanCode = String(roomCode || '').trim();
-
-    // Delete room node from Firebase
     const url = this._getRoomUrl(cleanCode);
     try {
-      await fetch(url, { method: 'DELETE' });
-    } catch (e) {}
+      await Promise.all([
+        fetch(url, { method: 'DELETE' }),
+        this._deleteRoomIndex(cleanCode)
+      ]);
+    } catch {
+      // Ignore cleanup error
+    }
   }
 }

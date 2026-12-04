@@ -3,6 +3,64 @@
 
 export const CHANGELOG_DATA = [
   {
+    version: 'v1.60.0',
+    date: '2026-12-03',
+    title: '⚡ 오프라인 점수 자동 동기화 · 랭킹 딥링크 통합 · 멀티 방 목록 경량화',
+    badge: 'LATEST',
+    badgeColor: 'emerald',
+    items: [
+      {
+        tag: 'OFFLINE SYNC',
+        tagColor: 'emerald',
+        text: '[오프라인 점수 자동 동기화] 인터넷이 잠시 끊긴 상태에서 기록한 점수도 안전하게 보관했다가 온라인 복귀 시 명예의 전당에 자동으로 등록합니다'
+      },
+      {
+        tag: 'PERFORMANCE',
+        tagColor: 'blue',
+        text: '[열린 방 목록 경량화 & DB 인덱싱] 멀티플레이 열린 방 조회 전용 경량 인덱스를 도입해 불필요한 데이터 전송을 크게 줄이고 탐색 속도를 높였습니다'
+      },
+      {
+        tag: 'DEEP LINK',
+        tagColor: 'amber',
+        text: '[명예의 전당 딥링크 통합] ?view=leaderboard 주소로 35종 전체 랭킹을 바로 열 수 있도록 통합하고 오래된 별도 페이지를 정리했습니다'
+      },
+      {
+        tag: 'QUALITY',
+        tagColor: 'purple',
+        text: '[35종 게임 자동 품질 검증] 전 게임 메타데이터·에셋·실행 안정성을 점검하는 자동 스모크 테스트와 CI 품질 게이트를 강화했습니다'
+      }
+    ]
+  },
+  {
+    version: 'v1.59.0',
+    date: '2026-12-03',
+    title: '🚀 멀티플레이 안정화 · 시즌 랭킹 · 내 기록 업적 · PWA 경량화',
+    badge: 'UPDATE',
+    badgeColor: 'emerald',
+    items: [
+      {
+        tag: 'STABILITY',
+        tagColor: 'emerald',
+        text: '[멀티플레이 안정성 강화] 도촌 눈싸움 서바이벌·마이크로 카트의 진입 오류를 수정하고, 방 찾기·실시간 중계 연결 경로와 유령 방 자동 정리를 최적화했습니다'
+      },
+      {
+        tag: 'SPECTATOR',
+        tagColor: 'blue',
+        text: '[눈싸움 관전 & 5종 멀티 초대] 눈싸움 관전 모드가 실제로 동작하며, 5종 멀티플레이 게임 모두에서 열린 방 목록 조회와 초대 링크(?game=&room=) 공유를 지원합니다'
+      },
+      {
+        tag: 'RANKING & PROFILE',
+        tagColor: 'amber',
+        text: '[시즌제 랭킹 & 업적 배지] 명예의 전당에 역대/이번 달/이번 주 기간 필터를 추가했고, 내 기록에서 이름 변경·게임별 단위 표시·도전 업적 배지를 바로 확인할 수 있습니다'
+      },
+      {
+        tag: 'PERFORMANCE',
+        tagColor: 'purple',
+        text: '[앱 설치 경량화 & 사운드 기억] 첫 접속 시 필수 앱 셸만 빠르게 미리 저장하도록 PWA 캐시를 최적화하고, 공룡 달리기 스프라이트를 경량화했으며, 사운드 음소거 설정이 재접속 후에도 유지됩니다'
+      }
+    ]
+  },
+  {
     version: 'v1.58.0',
     date: '2026-11-08',
     title: '📱 앱 설치·내 기록·대결 초대 — 포털이 더 똑똑해졌어요',
@@ -46,7 +104,7 @@ export const CHANGELOG_DATA = [
       {
         tag: 'CONNECTIVITY',
         tagColor: 'amber',
-        text: '[다양한 접속 환경 지원] 고스트 아레나의 중계 서버 풀을 강화해 학교 전산망 등 제한적인 네트워크에서도 연결이 원활해집니다'
+        text: '[다양한 접속 환경 지원] 고스트 아레나의 중계 서버 풀을 강화해 다양한 접속 환경에서도 연결이 원활해집니다'
       },
       {
         tag: 'LOBBY UX',

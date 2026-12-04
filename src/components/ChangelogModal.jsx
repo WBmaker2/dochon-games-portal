@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { CHANGELOG_DATA } from '../data/changelogData';
-import { Sparkles, X, History, Calendar, CheckCircle2, Zap } from 'lucide-react';
+import { X, History, Calendar, Zap } from 'lucide-react';
 
 export default function ChangelogModal({ isOpen, onClose }) {
   useEffect(() => {

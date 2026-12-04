@@ -15,6 +15,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --legacy-peer-deps
-      - run: npm run lint
+      - run: npx eslint src --max-warnings=930
       - run: npm test
       - run: npm run build

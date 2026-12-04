@@ -1,9 +1,33 @@
 // Web Audio API Retro Sound Effects Synthesizer for Dochon Games Portal
 
+const SOUND_MUTED_KEY = 'dochon_sound_muted';
+
 class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this._muted = false;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        this._muted = localStorage.getItem(SOUND_MUTED_KEY) === 'true';
+      }
+    } catch {
+      this._muted = false;
+    }
+  }
+
+  get muted() {
+    return this._muted;
+  }
+
+  set muted(value) {
+    this._muted = Boolean(value);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SOUND_MUTED_KEY, String(this._muted));
+      }
+    } catch {
+      // Ignore storage failures
+    }
   }
 
   init() {
@@ -20,6 +44,11 @@ class SoundEngine {
 
   toggleMute() {
     this.muted = !this.muted;
+    return this.muted;
+  }
+
+  setMuted(value) {
+    this.muted = value;
     return this.muted;
   }
 

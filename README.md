@@ -22,8 +22,9 @@ npm run deploy   # 빌드 후 GitHub Pages로 배포
 
 - `src/components/games/<게임이름>/` — 게임별 독립 폴더 (컴포넌트·상수·로직·에셋)
 - `src/data/gamesData.js` — 게임 메타데이터·카테고리
-- `src/utils/leaderboardApi.js` — Firebase RTDB REST 기반 명예의 전당 서비스
-- `public/leaderboard.html` — 별도 랭킹 창 (단일 소스, Vite public 복사)
+- `src/utils/leaderboardApi.js` — Firebase RTDB REST 기반 명예의 전당 서비스 (오프라인 대기열 자동 동기화 포함)
+- `src/utils/firebaseAuth.js` — Firebase Auth REST 기반 교사 관리자 인증
+- `?view=leaderboard` (`&tab=<gameId>`) — 35종 통합 명예의 전당 딥링크 뷰
 - `docs/plans/` — 개선 계획 문서, `docs/UPDATELOG.md` — 업데이트 내역
 
 ## 규칙
@@ -32,7 +33,7 @@ npm run deploy   # 빌드 후 GitHub Pages로 배포
 
 ## 보안
 
-- 관리자 비밀번호는 `.env`의 `VITE_ADMIN_PASS` (`.env.example` 참고, `.env`는 커밋 금지)
-- DB 접근 규칙: [`database.rules.json`](./database.rules.json) — Firebase 프로젝트 `dochon-games-portal-bbdbc`에 배포 완료 (2026-11-07)
+- 교사 관리자 인증은 Firebase Auth REST(`VITE_FIREBASE_API_KEY`, `.env.example` 참고, `.env`는 커밋 금지)와 RTDB `/admins/<UID>: true` 권한으로 제어됩니다.
+- DB 접근 규칙: [`database.rules.json`](./database.rules.json)
   - 배포 명령: `firebase deploy --only database --project dochon-games-portal-bbdbc`
-  - 읽기 공개, 쓰기는 점수 향상/형식 검증만 허용, 기록 삭제·점수 하락 거부
+  - 읽기 공개, 쓰기는 점수 향상/형식 검증(또는 인증된 관리자)만 허용, `score`/`timestamp`/`status`/`heartbeat` 인덱스 포함

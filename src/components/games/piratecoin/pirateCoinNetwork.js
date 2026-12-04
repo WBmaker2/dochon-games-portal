@@ -3,53 +3,14 @@
 // Guarantees 100% Connectivity between Isolated Teacher/Student School Networks with 0 Bytes Waste
 
 import { FirebaseSignaling } from '../../../utils/firebaseSignaling';
+import {
+  RTC_CONFIG,
+  P2P_HANDSHAKE_TIMEOUT_MS,
+  generateRoomCode,
+  sanitizeRoomCode
+} from '../../../utils/hybridNetworkBase';
 
-// Multi-tier ICE Servers: Google, Cloudflare STUN + Ports 80/443 Relay TURN
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  { urls: 'stun:global.stun.twilio.com:3478' },
-  { urls: 'stun:stun.relay.metered.ca:80' },
-  {
-    urls: 'turn:global.relay.metered.ca:80',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:443',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-    username: 'e8dd65b92f3b1e1ae3a37c20',
-    credential: 'gVNgSOl87pwvCYLu'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:80',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:443',
-    username: 'openrelaypublic',
-    credential: 'openrelaypublic'
-  }
-];
-
-const P2P_HANDSHAKE_TIMEOUT_MS = 4000;      // Tier 1 P2P attempt timeout: 4 seconds
 const CONNECTION_TOTAL_TIMEOUT_MS = 18000;   // Overall connection timeout: 18 seconds
-const RTC_CONFIG = {
-  iceServers: ICE_SERVERS,
-  iceCandidatePoolSize: 2
-};
 
 export class PirateCoinNetworkManager {
   constructor() {
@@ -89,12 +50,11 @@ export class PirateCoinNetworkManager {
   }
 
   static generateRandomCode() {
-    return String(Math.floor(1000 + Math.random() * 9000));
+    return generateRoomCode();
   }
 
   static cleanCode(code) {
-    const digits = String(code || '').replace(/[^0-9]/g, '');
-    return digits.padStart(4, '0').slice(0, 4);
+    return sanitizeRoomCode(code, '0000');
   }
 
   emitStatus(msg) {

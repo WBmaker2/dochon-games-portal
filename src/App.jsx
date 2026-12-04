@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import GameCard from './components/GameCard';
 import LeaderboardModal from './components/LeaderboardModal';
 const ChangelogModal = lazy(() => import('./components/ChangelogModal'));
@@ -8,13 +8,12 @@ import ProfileModal from './components/ProfileModal';
 import GameErrorBoundary from './components/GameErrorBoundary';
 import { AudioProvider } from './components/AudioProvider';
 import { PLAYABLE_GAMES, COMING_SOON_GAMES, CATEGORY_DEFINITIONS } from './data/gamesData';
-import { getLatestVersion } from './data/changelogData';
-import { getAllLeaderboardsFromDB } from './utils/leaderboardApi';
+import { getAllLeaderboardsFromDB, flushPendingScores } from './utils/leaderboardApi';
 import { getRankedPlayableGames } from './utils/rankingAlgorithm';
 import { GAME_COMPONENTS, validateRegistry } from './data/gameRegistry';
 import { soundFx } from './utils/audio';
 import { haptics } from './utils/haptics';
-import { Trophy, X, Lock, Gamepad2, Dices, Heart, Crown, History, HelpCircle, Smartphone, RotateCcw, ShieldCheck, Search, Volume2, VolumeX, User, Download } from 'lucide-react';
+import { Trophy, X, Lock, Gamepad2, Dices, Crown, History, HelpCircle, Smartphone, ShieldCheck, Search, Volume2, VolumeX, User, Download } from 'lucide-react';
 
 // Registry lives in src/data/gameRegistry.js (single source of truth)
 
@@ -28,7 +27,7 @@ export default function App() {
       const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const hideDate = localStorage.getItem('dochon_rules_hide_today');
       return hideDate !== today;
-    } catch (e) {
+    } catch {
       return true;
     }
   });
@@ -47,7 +46,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('dochon_favorites');
       return saved ? JSON.parse(saved) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -57,7 +56,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('dochon_play_counts');
       return saved ? JSON.parse(saved) : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   });
@@ -113,7 +112,7 @@ export default function App() {
   const handleInstall = async () => {
     if (installPrompt) {
       installPrompt.prompt();
-      try { await installPrompt.userChoice; } catch {}
+      try { await installPrompt.userChoice; } catch { /* ignore */ }
       setInstallPrompt(null);
     } else {
       setInstallToast('공유 → 홈 화면에 추가를 눌러 설치하세요.');
@@ -128,7 +127,7 @@ export default function App() {
         : [...prev, gameId];
       try {
         localStorage.setItem('dochon_favorites', JSON.stringify(next));
-      } catch (e) {}
+      } catch { /* ignore */ }
       return next;
     });
   };
@@ -136,18 +135,16 @@ export default function App() {
   const readGameParam = () => {
     try {
       return new URLSearchParams(window.location.search).get('game');
-    } catch (e) {
+    } catch {
       return null;
     }
   };
 
-  const writeGameParam = (gameId, mode = 'push') => {
+  const writeGameParam = useCallback((gameId, mode = 'push') => {
     try {
       const url = new URL(window.location.href);
       if (gameId) {
         url.searchParams.set('game', gameId);
-        // &room= 초대는 게임 파라미터와 함께 유지한다 (snowball 파일럿).
-        // room이 없으면 그대로 유지하되, 다른 게임이면 제거하지 않는다.
       } else {
         url.searchParams.delete('game');
         url.searchParams.delete('room');
@@ -155,41 +152,61 @@ export default function App() {
       const next = `${url.pathname}${url.search}${url.hash}`;
       if (mode === 'push') window.history.pushState(null, '', next);
       else window.history.replaceState(null, '', next);
-    } catch (e) {}
-  };
+    } catch { /* ignore */ }
+  }, []);
 
   const handlePlayGame = (gameId) => {
     setPlayCounts(prev => {
       const next = { ...prev, [gameId]: (prev[gameId] || 0) + 1 };
       try {
         localStorage.setItem('dochon_play_counts', JSON.stringify(next));
-      } catch (e) {}
+      } catch { /* ignore */ }
       return next;
     });
     setActiveGame(gameId);
     writeGameParam(gameId, 'push');
   };
 
-  const closeGame = () => {
+  const closeGame = useCallback(() => {
     setActiveGame(null);
     writeGameParam(null, 'replace');
-  };
+  }, [writeGameParam]);
 
-  // Deep link: restore the game from ?game=<id> on load / back navigation,
+  // Offline pending score auto-sync on mount and when returning online
+  useEffect(() => {
+    const syncPending = async () => {
+      const { synced } = await flushPendingScores();
+      if (synced > 0) {
+        setInstallToast(`오프라인 기록 ${synced}건을 명예의 전당에 동기화했어요!`);
+        setTimeout(() => setInstallToast(''), 3500);
+      }
+    };
+    syncPending();
+    window.addEventListener('online', syncPending);
+    return () => window.removeEventListener('online', syncPending);
+  }, []);
+
+  // Deep link: restore the game from ?game=<id> or leaderboard from ?view=leaderboard,
   // and verify the registry matches the catalog in development.
   useEffect(() => {
     validateRegistry();
-    const initial = readGameParam();
-    if (initial && GAME_COMPONENTS[initial]) {
-      setActiveGame(initial);
-    }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const initial = params.get('game');
+      if (initial && GAME_COMPONENTS[initial]) {
+        setActiveGame(initial);
+      } else if (params.get('view') === 'leaderboard') {
+        const tab = params.get('tab');
+        if (tab && GAME_COMPONENTS[tab]) setLeaderboardTab(tab);
+        setIsLeaderboardOpen(true);
+      }
+    } catch { /* ignore */ }
     const onPop = () => {
       const id = readGameParam();
       setActiveGame(id && GAME_COMPONENTS[id] ? id : null);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Escape closes the topmost layer (game overlay or an open modal)
@@ -197,6 +214,7 @@ export default function App() {
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       if (isLeaderboardOpen) setIsLeaderboardOpen(false);
+      else if (isProfileOpen) setIsProfileOpen(false);
       else if (isChangelogOpen) setIsChangelogOpen(false);
       else if (isGuideOpen) setIsGuideOpen(false);
       else if (isRulesOpen) setIsRulesOpen(false);
@@ -204,7 +222,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isLeaderboardOpen, isChangelogOpen, isGuideOpen, isRulesOpen, activeGame]);
+  }, [isLeaderboardOpen, isProfileOpen, isChangelogOpen, isGuideOpen, isRulesOpen, activeGame, closeGame]);
 
   // 🚀 [추천 1: 실시간 랭킹 등록 활성도] + [추천 3: 신작 부스트] 하이브리드 인기 순위 계산
   const rankedPlayableGames = useMemo(() => {
@@ -261,7 +279,7 @@ export default function App() {
   const handleToggleGlobalMute = () => {
     const nextMuted = soundFx.toggleMute();
     setIsMuted(nextMuted);
-    try { haptics.light(); } catch (e) {}
+    try { haptics.light(); } catch { /* ignore */ }
   };
 
   const openInPageLeaderboardModal = (gameKey = 'pacman') => {
@@ -539,7 +557,7 @@ export default function App() {
           }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>
             <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#F8FAFC', marginBottom: '6px' }}>
-              '{searchQuery}' 검색 결과가 없습니다
+              &lsquo;{searchQuery}&rsquo; 검색 결과가 없습니다
             </h3>
             <p style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '16px' }}>
               게임 제목, 한글/영문 키워드, 카테고리로 다시 검색해보세요.

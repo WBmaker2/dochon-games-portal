@@ -33,18 +33,20 @@ import { pirateNet } from './pirateCoinNetwork.js';
 import PirateCoinHowToPlayModal from './PirateCoinHowToPlayModal.jsx';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
+import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import './piratecoin.css';
 
 export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMuted: parentMuted = false }) {
   // Game States
   const [gameState, setGameState] = useState('lobby'); // 'lobby' | 'playing' | 'gameover'
-  const [lobbyTab, setLobbyTab] = useState('solo'); // 'solo' | 'multi'
+  const [lobbyTab, setLobbyTab] = useState(() => (readRoomInviteCode() ? 'multi' : 'solo')); // 'solo' | 'multi'
   const [selectedShip, setSelectedShip] = useState('caravel');
   const [selectedDifficulty, setSelectedDifficulty] = useState('normal');
   const [playerName, setPlayerName] = useState(() => {
     return localStorage.getItem('dochon_player_name') || '도촌 해적';
   });
-  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [roomCodeInput, setRoomCodeInput] = useState(() => readRoomInviteCode());
   const [activeRoomCode, setActiveRoomCode] = useState('');
   const [isHost, setIsHost] = useState(false);
   const [lobbyPlayers, setLobbyPlayers] = useState([]);
@@ -917,6 +919,17 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
                     >
                       입장하기
                     </button>
+                  </div>
+
+                  <div className="mt-2">
+                    <MultiplayerRoomBrowser
+                      gameId="piratecoin"
+                      signaling={pirateNet.signaling}
+                      roomCode={activeRoomCode}
+                      showInviteCopy={Boolean(activeRoomCode)}
+                      showRoomList={!activeRoomCode}
+                      onSelectRoom={(code) => setRoomCodeInput(code)}
+                    />
                   </div>
 
                   {activeRoomCode && (
