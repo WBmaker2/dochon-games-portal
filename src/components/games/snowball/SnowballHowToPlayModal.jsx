@@ -1,7 +1,7 @@
 // Dochon Games Portal - Snowball Survival How To Play Modal Guide
 
 import React from 'react';
-import { X, Sparkles, Trophy, ShieldAlert, Zap, Compass } from 'lucide-react';
+import { X, Sparkles, Trophy, ShieldAlert } from 'lucide-react';
 
 export default function SnowballHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

@@ -17,7 +17,7 @@ import {
 import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
-import { Volume2, VolumeX, HelpCircle, RotateCcw, Trophy, Star, Sparkles, Check, Heart, Play } from 'lucide-react';
+import { Volume2, VolumeX, HelpCircle, RotateCcw, Trophy, Check } from 'lucide-react';
 import './bubbletea.css';
 
 export default function BubbleTeaGame({ onScoreSubmitted }) {
@@ -30,7 +30,7 @@ export default function BubbleTeaGame({ onScoreSubmitted }) {
   const [highScore, setHighScore] = useState(() => {
     try {
       return Number(localStorage.getItem('dochon_bubbletea_highscore')) || 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -60,7 +60,7 @@ export default function BubbleTeaGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Leaderboard Submission
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'bubbletea', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'bubbletea', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Refs for real-time loop synchronization
   const isPouringRef = useRef(false);
@@ -95,7 +95,7 @@ export default function BubbleTeaGame({ onScoreSubmitted }) {
       setHighScore(score);
       try {
         localStorage.setItem('dochon_bubbletea_highscore', String(score));
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
   }, [score, highScore]);
 

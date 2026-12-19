@@ -1,7 +1,7 @@
 // Dochon Games Portal - School Tag Game Core Logic
 // 2D Raycasting Lighting, Physics Collision, Noise Propagation, Smart AI & State Machine
 
-import { SCHOOL_TAG_CONSTANTS, ROLE_TYPES } from './schoolTagConstants';
+import { SCHOOL_TAG_CONSTANTS } from './schoolTagConstants';
 
 // --- 1. Fast Raycasting Light Geometry ---
 

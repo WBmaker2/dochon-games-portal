@@ -1,6 +1,6 @@
 // Dochon Games Portal - Micro Kart How to Play Guide Modal
 import React from 'react';
-import { X, Trophy, Zap, Shield, HelpCircle, Gamepad2, Smartphone, Flag } from 'lucide-react';
+import { X, Zap, Gamepad2 } from 'lucide-react';
 
 export default function MicroKartHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

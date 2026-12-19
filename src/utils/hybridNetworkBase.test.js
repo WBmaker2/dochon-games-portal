@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildIceServers,
+  getTurnDiagnostics,
+  createReconnectScheduler,
+  electNextHost,
   generateRoomCode,
   sanitizeRoomCode,
   buildRoomInviteUrl,
@@ -8,6 +11,10 @@ import {
 } from './hybridNetworkBase';
 
 describe('hybridNetworkBase', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('generates 4-digit numeric room codes', () => {
     for (let i = 0; i < 20; i++) {
       const code = generateRoomCode();
@@ -40,5 +47,67 @@ describe('hybridNetworkBase', () => {
       username: 'u1',
       credential: 'p1'
     });
+  });
+
+  it('getTurnDiagnostics reports public fallback vs configured TLS TURN server', () => {
+    expect(getTurnDiagnostics({})).toEqual({
+      configured: false,
+      mode: 'public-fallback',
+      hasCredentials: false,
+      usesTls: false
+    });
+    expect(getTurnDiagnostics({
+      VITE_TURN_URL: 'turns:turn.dochon.edu:443?transport=tcp',
+      VITE_TURN_USERNAME: 'u1',
+      VITE_TURN_CREDENTIAL: 'p1'
+    })).toEqual({
+      configured: true,
+      mode: 'custom-turn',
+      hasCredentials: true,
+      usesTls: true
+    });
+  });
+
+  it('createReconnectScheduler applies exponential backoff and triggers onExhausted', () => {
+    vi.useFakeTimers();
+    const scheduler = createReconnectScheduler({ maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 1500 });
+    const retries = [];
+    const exhausted = vi.fn();
+
+    expect(scheduler.schedule((attempt, delay) => retries.push({ attempt, delay }), exhausted)).toBe(true);
+    vi.advanceTimersByTime(500);
+    expect(retries).toEqual([{ attempt: 1, delay: 500 }]);
+
+    expect(scheduler.schedule((attempt, delay) => retries.push({ attempt, delay }), exhausted)).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(retries).toEqual([
+      { attempt: 1, delay: 500 },
+      { attempt: 2, delay: 1000 }
+    ]);
+
+    expect(scheduler.schedule((attempt, delay) => retries.push({ attempt, delay }), exhausted)).toBe(true);
+    vi.advanceTimersByTime(1500);
+    expect(retries[2]).toEqual({ attempt: 3, delay: 1500 });
+
+    expect(scheduler.schedule(() => {}, exhausted)).toBe(false);
+    expect(exhausted).toHaveBeenCalledWith(3);
+
+    scheduler.reset();
+    expect(scheduler.getAttempts()).toBe(0);
+  });
+
+  it('electNextHost skips departed host and spectators and picks earliest joinedAt', () => {
+    const winner = electNextHost([
+      { id: 'host', name: '기존방장', isHost: true, joinedAt: 100 },
+      { id: 'spec1', name: '관전자', spectator: true, joinedAt: 150 },
+      { id: 'g2', name: '나중참가', joinedAt: 300 },
+      { id: 'g1', name: '먼저참가', joinedAt: 200 }
+    ], 'host');
+    expect(winner?.id).toBe('g1');
+
+    expect(electNextHost([
+      { id: 'host', isHost: true, joinedAt: 100 },
+      { id: 'spec1', spectator: true, joinedAt: 200 }
+    ], 'host')).toBeNull();
   });
 });

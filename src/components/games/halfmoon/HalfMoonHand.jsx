@@ -10,7 +10,7 @@ export default function HalfMoonHand({
   onSelectCard,
   isPlayer = true,
   isTurn = false,
-  deckRemaining = 0
+  _deckRemaining = 0
 }) {
   return (
     <div className={`halfmoon-hand-panel ${isPlayer ? 'hand-player' : 'hand-ai'}`}>

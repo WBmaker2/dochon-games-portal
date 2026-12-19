@@ -101,7 +101,7 @@ export class TetrisSoundManager {
         gain.gain.setValueAtTime(0.06, this.nextNoteTime);
         gain.gain.exponentialRampToValueAtTime(0.005, this.nextNoteTime + duration - 0.05);
       }
-    } catch (e) {
+    } catch {
       // Audio node scheduling guard
     }
   }

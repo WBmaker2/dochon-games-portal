@@ -1,0 +1,92 @@
+:root {
+  --dochon-teal: #00F5D4;
+  --dochon-gold: #FFD166;
+  --dochon-pink: #FF007F;
+  --bg-dark: #0B0F19;
+  --bg-card: rgba(26, 28, 48, 0.95);
+  --text-main: #FFFFFF;
+  --text-muted: #94A3B8;
+  --font-family: 'Outfit', 'Pretendard', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------- */
+/* GLOBAL BUTTON RESET & THEME DESIGN SYSTEM                     */
+/* ------------------------------------------------------------- */
+button {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------- */
+/* GLOBAL INPUT RESET & THEME DESIGN SYSTEM                      */
+/* ------------------------------------------------------------- */
+input[type="text"],
+input[type="password"] {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 14px;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+input[type="text"]::placeholder,
+input[type="password"]::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+  border-color: var(--dochon-gold, #FBBF24);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+  background: rgba(15, 23, 42, 0.98);
+}
+
+body {
+  background: radial-gradient(circle at 50% 0%, #1E1B4B 0%, #0F172A 45%, #080B12 100%);
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  min-height: 100vh;
+  overflow-x: hidden;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------- */
+/* SECRET ADMIN TRIGGER CURSOR OVERRIDE                          */
+/* ------------------------------------------------------------- */
+
+.secret-admin-trigger,
+.secret-admin-trigger:hover,
+.secret-admin-trigger:active,
+.secret-admin-trigger:focus {
+  cursor: default !important;
+  user-select: none !important;
+}
+

@@ -62,4 +62,21 @@ describe('35-game catalog & runtime safety smoke checks', () => {
     expect(archive[0]).toHaveProperty('version');
     expect(archive[0]).toHaveProperty('date');
   });
+
+  it('public/assets/dino uses WebP sprites only with no legacy PNGs', () => {
+    const dinoDir = path.join(ROOT, 'public', 'assets', 'dino');
+    const files = fs.readdirSync(dinoDir);
+    const pngs = files.filter(f => f.toLowerCase().endsWith('.png'));
+    const webps = files.filter(f => f.toLowerCase().endsWith('.webp'));
+    expect(pngs).toEqual([]);
+    expect(webps.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('modular stylesheets exist and vite.config.js caches changelog archive', () => {
+    for (const cssFile of ['tokens.css', 'portal.css', 'modals.css']) {
+      expect(fs.existsSync(path.join(ROOT, 'src', 'styles', cssFile))).toBe(true);
+    }
+    const viteConfig = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8');
+    expect(viteConfig).toContain('changelog-archive');
+  });
 });

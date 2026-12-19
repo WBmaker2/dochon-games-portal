@@ -66,7 +66,7 @@ export class MicroKartLogic {
     this.initWorld(options);
   }
 
-  initWorld(options) {
+  initWorld(_options) {
     // 1. Initialize Item Mystery Boxes
     this.itemBoxes = this.itemBoxSpawns.map(spawn => ({
       ...spawn,
@@ -478,7 +478,7 @@ export class MicroKartLogic {
   }
 
   // --- WAYPOINT & CHECKPOINTS ---
-  updateKartCheckpoints(kart, dt) {
+  updateKartCheckpoints(kart, _dt) {
     if (kart.isFinished) return;
 
     if (!kart.checkpointsPassedInLap) {

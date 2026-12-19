@@ -180,7 +180,7 @@ export class MicroKartNetworkManager {
 
       // Drain queued ICE candidates
       for (const cand of candidateQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
       }
 
       // Create Host's SDP Answer
@@ -200,7 +200,7 @@ export class MicroKartNetworkManager {
       });
     } catch (err) {
       console.error('[MicroKart Host Handshake Error]', err);
-      try { pc.close(); } catch (e) {}
+      try { pc.close(); } catch { /* ignore */ }
     }
   }
 
@@ -232,7 +232,7 @@ export class MicroKartNetworkManager {
             slotIndex: newPlayer.slotIndex
           })
         );
-      } catch (e) {}
+      } catch { /* ignore */ }
 
       // Clean up guest signaling node in Firebase RTDB (Zero bytes left!)
       this.signaling.cleanupGuestSignaling(this.roomCode, guestId);
@@ -301,8 +301,8 @@ export class MicroKartNetworkManager {
 
     if (this.connections.has(peerId)) {
       const conn = this.connections.get(peerId);
-      try { conn.dc?.close(); } catch (e) {}
-      try { conn.pc?.close(); } catch (e) {}
+      try { conn.dc?.close(); } catch { /* ignore */ }
+      try { conn.pc?.close(); } catch { /* ignore */ }
       if (conn.isRelay) {
         this.signaling.cleanupRelay(this.roomCode, peerId);
       }
@@ -345,7 +345,8 @@ export class MicroKartNetworkManager {
 
   // --- GUEST: Join Room (Tier 1 WebRTC P2P -> Automatic Tier 2 Firebase Relay Fallback) ---
   joinRoom(numericCode, playerName, skinId = 'pencil') {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
+      (async () => {
       this.disconnect();
 
       const cleanCode = MicroKartNetworkManager.cleanCode(numericCode);
@@ -399,7 +400,7 @@ export class MicroKartNetworkManager {
             this.hostConnection.pc?.close();
             this.hostConnection = null;
           }
-        } catch (e) {}
+        } catch { /* ignore */ }
 
         try {
           // 1. Listen for 1-to-many Broadcasts from Host (Snapshots, Events, Lobby)
@@ -558,7 +559,7 @@ export class MicroKartNetworkManager {
 
               // Drain queued candidates
               for (const cand of candidateQueue) {
-                try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+                try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
               }
             }
           } catch (err) {
@@ -577,6 +578,7 @@ export class MicroKartNetworkManager {
       } catch (err) {
         settle('reject', err);
       }
+      })().catch(reject);
     });
   }
 
@@ -633,7 +635,7 @@ export class MicroKartNetworkManager {
       if (this.hostConnection?.dc?.readyState === 'open') {
         try {
           this.hostConnection.dc.send(JSON.stringify({ type: 'CLIENT_INPUT', input }));
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     } else if (this.connectionMode === 'relay') {
       const now = Date.now();
@@ -663,7 +665,7 @@ export class MicroKartNetworkManager {
       if (dc && dc.readyState === 'open') {
         try {
           dc.send(payload);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     });
 
@@ -693,7 +695,7 @@ export class MicroKartNetworkManager {
       try {
         if (this.hostConnection.dc) this.hostConnection.dc.close();
         if (this.hostConnection.pc) this.hostConnection.pc.close();
-      } catch (e) {}
+      } catch { /* ignore */ }
       this.hostConnection = null;
     }
 
@@ -704,7 +706,7 @@ export class MicroKartNetworkManager {
         if (conn.isRelay) {
           this.signaling.cleanupRelay(this.roomCode, conn.player?.id);
         }
-      } catch (e) {}
+      } catch { /* ignore */ }
     });
     this.connections.clear();
 

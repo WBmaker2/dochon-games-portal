@@ -1,10 +1,7 @@
 // Pure Physics, Ball Trajectory, Timing Judgment & Particle Engine for Dochon Cricket
 
 import {
-  CANVAS_WIDTH,
-  CANVAS_HEIGHT,
   BOWLER_POS,
-  BATTER_POS,
   WICKET_POS,
   PITCH_BOUNCE_Y,
   PITCH_TYPES,

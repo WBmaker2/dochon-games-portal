@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Sparkles, Shield, Award } from 'lucide-react';
+import { X, Trophy } from 'lucide-react';
 
 export default function PonyExpressHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

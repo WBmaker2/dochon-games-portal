@@ -4,11 +4,9 @@ import {
   BEE_CONFIG,
   FLOWER_TYPES,
   ECO_LEVELS,
-  MAX_GAME_TIME,
   GOAL_BLOOMS,
   CLEAR_BONUS_SCORE,
-  LEVEL_TIME_BONUS,
-  LEVELUP_TIME_BONUS
+  LEVEL_TIME_BONUS
 } from './earthBeeConstants';
 
 export class EarthBeeEngine {

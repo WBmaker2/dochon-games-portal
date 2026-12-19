@@ -44,6 +44,14 @@ export default defineConfig({
             }
           },
           {
+            urlPattern: /\/dochon-games-portal\/changelog\/.*\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'changelog-archive',
+              expiration: { maxEntries: 10, maxAgeSeconds: 2592000 }
+            }
+          },
+          {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*$/,
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 31536000 } }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Lightbulb, CheckCircle2, Crown, Zap, ShieldCheck, Heart, Shuffle } from 'lucide-react';
+import { X, Sparkles, Lightbulb, CheckCircle2 } from 'lucide-react';
 
 export default function SolitaireHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

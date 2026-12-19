@@ -1,7 +1,7 @@
 // Dochon Pani Puri Master - How to Play Guide Modal Component
 
 import React from 'react';
-import { X, Sparkles, Flame, Clock, Trophy, Heart, CheckCircle2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PANI_FLAVORS } from './panipuriConstants';
 
 export default function PaniPuriHowToPlayModal({ isOpen, onClose }) {

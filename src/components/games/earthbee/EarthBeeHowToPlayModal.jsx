@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Wind, Flower2, Clock, Trophy, Heart } from 'lucide-react';
+import { X, Sparkles, Wind, Flower2, Clock } from 'lucide-react';
 
 export default function EarthBeeHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

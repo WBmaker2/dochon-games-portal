@@ -168,4 +168,28 @@ describe('FirebaseSignaling', () => {
     expect(typeof payload.heartbeat).toBe('number');
     sig.cleanup();
   });
+
+  it('claimHostRole patches signaling and room index and starts host heartbeat', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const sig = new FirebaseSignaling('snowball');
+    const ok = await sig.claimHostRole('7788', { id: 'g1', name: '승계방장', team: 'blue' });
+    expect(ok).toBe(true);
+
+    const sigPatch = fetchMock.mock.calls.find(
+      ([url, opts]) => url.includes('/p2p_signaling/snowball/7788.json') && opts?.method === 'PATCH'
+    );
+    const idxPatch = fetchMock.mock.calls.find(
+      ([url, opts]) => url.includes('/p2p_room_index/snowball/7788.json') && opts?.method === 'PATCH'
+    );
+    expect(sigPatch).toBeTruthy();
+    expect(idxPatch).toBeTruthy();
+
+    const sigBody = JSON.parse(sigPatch[1].body);
+    expect(sigBody.host.id).toBe('g1');
+    expect(sigBody.host.name).toBe('승계방장');
+    expect(sig.heartbeatTimer).not.toBeNull();
+    sig.cleanup();
+  });
 });

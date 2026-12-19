@@ -320,7 +320,7 @@ export class Ball {
     this.fireballTimer = Date.now() + durationMs;
   }
 
-  setSlow(durationMs) {
+  setSlow(_durationMs) {
     this.currentSpeed = Math.max(3.8, this.baseSpeed * 0.75);
     const angle = Math.atan2(this.vy, this.vx);
     this.vx = Math.cos(angle) * this.currentSpeed;
@@ -624,7 +624,7 @@ export class PhysicsEngine {
     this.spawnFloatingText(this.paddle.x + this.paddle.width / 2, this.paddle.y - 15, `+ ${power.name}!`, power.color);
 
     switch (typeKey) {
-      case 'MULTIBALL':
+      case 'MULTIBALL': {
         // Duplicate each active ball into 3 balls
         const newBalls = [];
         this.balls.forEach(b => {
@@ -635,6 +635,7 @@ export class PhysicsEngine {
         });
         this.balls = [...this.balls, ...newBalls];
         break;
+      }
 
       case 'WIDE_PADDLE':
         this.paddle.setWide(power.duration);

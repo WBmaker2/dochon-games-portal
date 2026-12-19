@@ -435,7 +435,7 @@ export class SnowballLogic {
   }
 
   // --- Arena Shrinking Logic ---
-  updateArena(dt) {
+  updateArena(_dt) {
     const stage = ARENA_CONFIG.SHRINK_STAGES[this.shrinkStageIndex];
     if (!stage) return;
 

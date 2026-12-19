@@ -22,12 +22,9 @@ import {
   HelpCircle,
   Trophy,
   Flame,
-  User,
   Bot,
   Users,
-  Sparkles,
   Award,
-  Zap,
   Star
 } from 'lucide-react';
 import './donutTicTacToe.css';
@@ -52,7 +49,7 @@ export default function DonutTicTacToeGame({ onScoreSubmitted }) {
   const [stats, setStats] = useState({ wins: 0, losses: 0, draws: 0 });
 
   // --- 명예의 전당 점수 등록 상태 ---
-  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'tictactoe', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName, setPlayerName, isSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'tictactoe', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // 새 라운드 시작 (보드 초기화)
   const startNewRound = useCallback((resetStats = false) => {

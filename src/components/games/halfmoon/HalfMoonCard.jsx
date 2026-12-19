@@ -1,7 +1,7 @@
 // High-Fidelity SVG Lunar Phase & Special Card Component
 
 import React from 'react';
-import { LUNAR_PHASES, SPECIAL_CARDS } from './halfmoonConstants';
+
 
 export default function HalfMoonCard({
   card,

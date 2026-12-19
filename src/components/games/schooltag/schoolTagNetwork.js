@@ -3,7 +3,7 @@
 // Guarantees 100% Connectivity between Isolated Teacher/Student School Networks with 0 Bytes Waste
 
 import { FirebaseSignaling } from '../../../utils/firebaseSignaling';
-import { SCHOOL_TAG_CONSTANTS, ROLE_TYPES } from './schoolTagConstants';
+import { ROLE_TYPES } from './schoolTagConstants';
 import {
   RTC_CONFIG,
   P2P_HANDSHAKE_TIMEOUT_MS,
@@ -186,7 +186,7 @@ export class SchoolTagNetworkManager {
 
       // Drain queued ICE candidates
       for (const cand of candidateQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
       }
 
       // Create Host's SDP Answer
@@ -206,7 +206,7 @@ export class SchoolTagNetworkManager {
       });
     } catch (err) {
       console.error('[Host Handshake Error]', err);
-      try { pc.close(); } catch (e) {}
+      try { pc.close(); } catch { /* ignore */ }
     }
   }
 
@@ -240,7 +240,7 @@ export class SchoolTagNetworkManager {
             slotIndex: newPlayer.slotIndex
           })
         );
-      } catch (e) {}
+      } catch { /* ignore */ }
 
       // Clean up guest signaling node in Firebase RTDB (Leaves 0 bytes!)
       this.signaling.cleanupGuestSignaling(this.roomCode, guestId);
@@ -331,8 +331,8 @@ export class SchoolTagNetworkManager {
 
     if (this.connections.has(peerId)) {
       const conn = this.connections.get(peerId);
-      try { conn.dc?.close(); } catch (e) {}
-      try { conn.pc?.close(); } catch (e) {}
+      try { conn.dc?.close(); } catch { /* ignore */ }
+      try { conn.pc?.close(); } catch { /* ignore */ }
       if (conn.isRelay) {
         this.signaling.cleanupRelay(this.roomCode, peerId);
       }
@@ -372,7 +372,7 @@ export class SchoolTagNetworkManager {
       if (dc && dc.readyState === 'open') {
         try {
           dc.send(payload);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     });
 
@@ -394,7 +394,8 @@ export class SchoolTagNetworkManager {
 
   // --- GUEST: Join Room (Tier 1 WebRTC P2P -> Automatic Tier 2 Firebase Relay Fallback) ---
   joinRoom(numericCode, playerName, skinId = 'boy') {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
+      (async () => {
       this.disconnect();
 
       const cleanCode = SchoolTagNetworkManager.cleanCode(numericCode);
@@ -449,7 +450,7 @@ export class SchoolTagNetworkManager {
             this.hostConnection.pc?.close();
             this.hostConnection = null;
           }
-        } catch (e) {}
+        } catch { /* ignore */ }
 
         try {
           // 1. Listen for 1-to-many Broadcasts from Host (Snapshots, Events, Lobby)
@@ -599,7 +600,7 @@ export class SchoolTagNetworkManager {
 
             // Drain queued ICE candidates
             for (const cand of candidateQueue) {
-              try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+              try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
             }
           } catch (err) {
             console.error('[Guest RemoteDesc Error]', err);
@@ -617,6 +618,7 @@ export class SchoolTagNetworkManager {
       } catch (err) {
         settle('reject', err);
       }
+      })().catch(reject);
     });
   }
 
@@ -705,7 +707,7 @@ export class SchoolTagNetworkManager {
               payload: input
             })
           );
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     } else if (this.connectionMode === 'relay') {
       const now = Date.now();
@@ -732,7 +734,7 @@ export class SchoolTagNetworkManager {
               payload: action
             })
           );
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     } else if (this.connectionMode === 'relay') {
       this.signaling.sendRelayGuestMessage(this.roomCode, this.myPeerId, {
@@ -750,8 +752,8 @@ export class SchoolTagNetworkManager {
 
     if (this.connections) {
       this.connections.forEach((conn) => {
-        try { conn.dc?.close(); } catch (_) {}
-        try { conn.pc?.close(); } catch (_) {}
+        try { conn.dc?.close(); } catch { /* ignore */ }
+        try { conn.pc?.close(); } catch { /* ignore */ }
         if (conn.isRelay) {
           this.signaling.cleanupRelay(this.roomCode, conn.player?.id);
         }
@@ -760,8 +762,8 @@ export class SchoolTagNetworkManager {
     }
 
     if (this.hostConnection) {
-      try { this.hostConnection.dc?.close(); } catch (_) {}
-      try { this.hostConnection.pc?.close(); } catch (_) {}
+      try { this.hostConnection.dc?.close(); } catch { /* ignore */ }
+      try { this.hostConnection.pc?.close(); } catch { /* ignore */ }
       this.hostConnection = null;
     }
 

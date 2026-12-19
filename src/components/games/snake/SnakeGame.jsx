@@ -15,9 +15,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  Sparkles,
-  Zap,
-  Heart
+  Sparkles
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -53,7 +51,7 @@ export default function SnakeGame({ onScoreSubmitted }) {
       engine.toggleMute();
     }
   }, [globalMuted]);
-  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'snake', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, handleScoreSubmit } = useScoreSubmit({ gameKey: 'snake', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
   const [comboBadge, setComboBadge] = useState('');
   const [gameOverReason, setGameOverReason] = useState('장애물에 충돌했습니다!');
   const [snakeLength, setSnakeLength] = useState(INITIAL_SNAKE.length);

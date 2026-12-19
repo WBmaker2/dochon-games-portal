@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Zap, Shield, Flame, Trophy, Play } from 'lucide-react';
+import { X, Sparkles, Zap, Shield, Flame, Play } from 'lucide-react';
 
 export default function GhoulDuelHowToPlayModal({ isOpen, onClose, onStartGame }) {
   if (!isOpen) return null;

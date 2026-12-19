@@ -42,7 +42,7 @@ class FruitMergeAudio {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.11);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Bounce impact sound
@@ -68,7 +68,7 @@ class FruitMergeAudio {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.09);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Fruit Merge Pop! (Ascending harmonic pitches based on level and combo)
@@ -117,7 +117,7 @@ class FruitMergeAudio {
         chime.start(now + 0.02);
         chime.stop(now + 0.23);
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Giant Watermelon Celebration Fanfare!
@@ -143,7 +143,7 @@ class FruitMergeAudio {
         osc.start(startTime);
         osc.stop(startTime + 0.46);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Danger warning pulse
@@ -165,7 +165,7 @@ class FruitMergeAudio {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.17);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Box shake sound
@@ -187,7 +187,7 @@ class FruitMergeAudio {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.26);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Game over sound
@@ -213,7 +213,7 @@ class FruitMergeAudio {
         osc.start(startTime);
         osc.stop(startTime + 0.3);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

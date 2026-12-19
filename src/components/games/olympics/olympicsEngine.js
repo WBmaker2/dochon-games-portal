@@ -261,7 +261,7 @@ export class OlympicsRenderEngine {
   }
 
   // Runner Character Drawing (Pro Scale & Clean Lines)
-  drawRunnerAthlete({ ctx, x, y, team, legPhase, isJumping, isStumbled, speed }) {
+  drawRunnerAthlete({ ctx, x, y, team, legPhase, isJumping, isStumbled, _speed }) {
     ctx.save();
     ctx.translate(x, y);
 
@@ -373,7 +373,7 @@ export class OlympicsRenderEngine {
     isShooting,
     streak,
     team,
-    time
+    _time
   }) {
     const ctx = this.ctx;
 
@@ -660,7 +660,7 @@ export class OlympicsRenderEngine {
     gates,
     obstacles,
     team,
-    courseLength,
+    _courseLength,
     distanceTraveled
   }) {
     const ctx = this.ctx;

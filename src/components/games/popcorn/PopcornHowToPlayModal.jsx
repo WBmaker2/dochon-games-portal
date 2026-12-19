@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Shield, Heart, Zap, Sparkles, Flame, Trophy, Award } from 'lucide-react';
+import { X, Shield, Zap, Sparkles, Flame } from 'lucide-react';
 import { PLAYER_CLASSES } from './popcornConstants';
 
 export default function PopcornHowToPlayModal({ isOpen, onClose }) {

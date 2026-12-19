@@ -5,7 +5,7 @@ import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TOTAL_LETTERS } from './ponyConstants';
 import PonyExpressHowToPlayModal from './PonyExpressHowToPlayModal';
-import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, Trophy, Award, ArrowUp, ArrowDown, ChevronUp, ChevronDown } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, Trophy, ChevronUp, ChevronDown } from 'lucide-react';
 import './pony.css';
 
 export default function PonyExpressGame({ onScoreSubmitted }) {
@@ -39,7 +39,7 @@ export default function PonyExpressGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Score Registration State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'ponyexpress', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'ponyexpress', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Touch Swipe Handling
   const touchStartYRef = useRef(0);

@@ -18,9 +18,21 @@ import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
 import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import {
-  Trophy, Volume2, VolumeX, HelpCircle,
-  Sparkles, Play, Users, Globe, Copy, Check, LogOut,
-  Send, User, Award, ShieldAlert, Zap, Compass, Dices
+  Trophy,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+  Sparkles,
+  Play,
+  Users,
+  Globe,
+  Copy,
+  Check,
+  LogOut,
+  Send,
+  User,
+  Zap,
+  Dices
 } from 'lucide-react';
 import './snowball.css';
 
@@ -84,7 +96,7 @@ export default function SnowballGame({ onScoreSubmitted }) {
         setP2pSubtab('JOIN');
         setPlayMode('P2P');
       }
-    } catch {}
+    } catch { /* ignore */ }
   }, []);
 
   const loadRoomList = useCallback(async () => {
@@ -110,12 +122,12 @@ export default function SnowballGame({ onScoreSubmitted }) {
       await navigator.clipboard.writeText(url.toString());
       setInviteCopied(true);
       setTimeout(() => setInviteCopied(false), 2000);
-    } catch {}
+    } catch { /* ignore */ }
   };
 
   // Game Over & Hall of Fame Form State
   const [gameResult, setGameResult] = useState(null);
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'snowball', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'snowball', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Touch Virtual Joystick State
   const joystickRef = useRef(null);

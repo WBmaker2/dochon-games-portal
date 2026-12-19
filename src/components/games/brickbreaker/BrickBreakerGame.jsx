@@ -16,7 +16,6 @@ import {
   VolumeX,
   RotateCcw,
   HelpCircle,
-  Trophy,
   Play,
   Pause,
   ArrowLeft,
@@ -35,7 +34,7 @@ export default function BrickBreakerGame({ onScoreSubmitted }) {
     try {
       const saved = localStorage.getItem('dochon_brickbreaker_best');
       return saved ? parseInt(saved, 10) || 0 : 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -84,7 +83,7 @@ export default function BrickBreakerGame({ onScoreSubmitted }) {
         if (updated > best) {
           try {
             localStorage.setItem('dochon_brickbreaker_best', String(updated));
-          } catch (e) {}
+          } catch { /* ignore */ }
           return updated;
         }
         return best;

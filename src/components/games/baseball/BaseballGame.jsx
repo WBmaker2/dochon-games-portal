@@ -6,7 +6,6 @@ import {
   BATTER_POS,
   HOME_PLATE_POS,
   PITCH_TYPES,
-  HIT_RESULTS,
   SPEED_LEVELS,
   BASEBALL_THEMES
 } from './baseballConstants';
@@ -32,9 +31,6 @@ import {
   Trophy,
   Flame,
   Zap,
-  Sparkles,
-  Award,
-  Send,
   CheckCircle2
 } from 'lucide-react';
 import './baseball.css';
@@ -116,7 +112,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
   const [showHomerunBadge, setShowHomerunBadge] = useState(false);
 
   // Leaderboard Registration
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'baseball', score: scoreRef.current, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'baseball', score: scoreRef.current, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Synchronize refs to React state for UI rendering
   const syncUiState = useCallback(() => {
@@ -322,11 +318,11 @@ export default function BaseballGame({ onScoreSubmitted }) {
 
       if (nextOuts >= 3) {
         gameStateRef.current = 'GAME_OVER';
-        try { soundFx?.playPacmanGameOver?.(); } catch (e) {}
+        try { soundFx?.playPacmanGameOver?.(); } catch { /* ignore */ }
         syncUiState();
         return;
       } else {
-        try { soundFx?.playBaseballSwingMiss?.(); } catch (e) {}
+        try { soundFx?.playBaseballSwingMiss?.(); } catch { /* ignore */ }
         setHitFeedback({
           label: result.label,
           desc: `${result.timingFeedback} (아웃 ${nextOuts}/3)`,
@@ -346,7 +342,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
 
     // Handle Strike / Miss
     if (result.bases === 0 && result.label.includes('STRIKE')) {
-      try { soundFx?.playBaseballSwingMiss?.(); } catch (e) {}
+      try { soundFx?.playBaseballSwingMiss?.(); } catch { /* ignore */ }
       setHitFeedback({
         label: 'STRIKE! ❌',
         desc: result.timingFeedback,
@@ -362,7 +358,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
 
         if (nextOuts >= 3) {
           gameStateRef.current = 'GAME_OVER';
-          try { soundFx?.playPacmanGameOver?.(); } catch (e) {}
+          try { soundFx?.playPacmanGameOver?.(); } catch { /* ignore */ }
           syncUiState();
           return;
         } else {
@@ -388,7 +384,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
 
     // Handle Foul
     if (result.bases === 0 && result.label.includes('FOUL')) {
-      try { soundFx?.playBaseballHit?.(); } catch (e) {}
+      try { soundFx?.playBaseballHit?.(); } catch { /* ignore */ }
       setHitFeedback({
         label: 'FOUL ⚠️',
         desc: result.timingFeedback,
@@ -658,7 +654,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
                 runsRef.current += advanceResult.runsScored;
                 scoreRef.current += 100 + (advanceResult.runsScored * 100);
 
-                try { soundFx?.playPacmanEatGhost?.(); } catch (e) {}
+                try { soundFx?.playPacmanEatGhost?.(); } catch { /* ignore */ }
                 setHitFeedback({
                   label: 'FOUR BALL! 🚶',
                   desc: '4볼 달성! 밀어내기 1루 진루 & 득점 성공!',
@@ -667,7 +663,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
                 });
               } else {
                 ballsRef.current = nextBalls;
-                try { soundFx?.playPacmanWaka?.(); } catch (e) {}
+                try { soundFx?.playPacmanWaka?.(); } catch { /* ignore */ }
                 setHitFeedback({
                   label: 'BALL! 👁️',
                   desc: `침착한 선구안! 볼 카운트 (${nextBalls}/4)`,
@@ -684,7 +680,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
               }, 1200);
             } else {
               // Normal Looking Strike
-              try { soundFx?.playBaseballSwingMiss?.(); } catch (e) {}
+              try { soundFx?.playBaseballSwingMiss?.(); } catch { /* ignore */ }
               setHitFeedback({
                 label: 'STRIKE! ❌',
                 desc: '루킹 스트라이크! 공을 지켜보았습니다.',
@@ -700,7 +696,7 @@ export default function BaseballGame({ onScoreSubmitted }) {
 
                 if (nextOuts >= 3) {
                   gameStateRef.current = 'GAME_OVER';
-                  try { soundFx?.playPacmanGameOver?.(); } catch (e) {}
+                  try { soundFx?.playPacmanGameOver?.(); } catch { /* ignore */ }
                   syncUiState();
                 }
               } else {

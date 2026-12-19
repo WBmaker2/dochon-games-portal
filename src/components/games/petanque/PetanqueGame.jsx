@@ -22,11 +22,9 @@ import {
   RotateCcw,
   Play,
   HelpCircle,
-  Award,
   Sparkles,
   Send,
   Target,
-  Zap,
   ChevronRight,
   ChevronLeft,
   Minus,
@@ -77,7 +75,7 @@ export default function PetanqueGame({ onScoreSubmitted }) {
   const [roundResultInfo, setRoundResultInfo] = useState(null);
 
   // Leaderboard Registration States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'petanque', score: scores.totalFinalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'petanque', score: scores.totalFinalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Canvas & Engine References
   const canvasRef = useRef(null);
@@ -208,7 +206,7 @@ export default function PetanqueGame({ onScoreSubmitted }) {
 
     try {
       haptics.medium();
-    } catch (e) {}
+    } catch { /* ignore */ }
 
     ballsLeftRef.current.player -= 1;
     setPlayerBallsLeft(ballsLeftRef.current.player);
@@ -439,12 +437,12 @@ export default function PetanqueGame({ onScoreSubmitted }) {
 
   // Stepper handlers for tablet buttons
   const stepAngle = (delta) => {
-    try { haptics.light(); } catch (e) {}
+    try { haptics.light(); } catch { /* ignore */ }
     setAimAngle(prev => Math.max(30, Math.min(150, prev + delta)));
   };
 
   const stepPower = (delta) => {
-    try { haptics.light(); } catch (e) {}
+    try { haptics.light(); } catch { /* ignore */ }
     setAimPower(prev => Math.max(25, Math.min(98, prev + delta)));
   };
 

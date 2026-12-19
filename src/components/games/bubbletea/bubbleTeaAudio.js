@@ -108,7 +108,7 @@ class BubbleTeaAudioEngine {
       if (this.pourOsc) {
         this.pourOsc.stop(now + 0.05);
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
 
     setTimeout(() => {
       this.pourOsc = null;

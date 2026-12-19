@@ -12,7 +12,7 @@ import {
   FLAVOR_LIST,
   PREP_TRAY_MAX_PURIS
 } from './panipuriConstants';
-import { haptics } from '../../../utils/haptics';
+
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import {
@@ -55,7 +55,7 @@ export default function PaniPuriGame({ onScoreSubmitted }) {
   const [highScore, setHighScore] = useState(() => {
     try {
       return Number(localStorage.getItem('dochon_panipuri_highscore')) || 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -76,15 +76,15 @@ export default function PaniPuriGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Hall of Fame Leaderboard Submission States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'panipuri', score: gameState.score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'panipuri', score: gameState.score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Handle Game Over
-  const handleGameOverCallback = (finalScore, finalServed) => {
+  const handleGameOverCallback = (finalScore, _finalServed) => {
     setHighScore(prev => {
       if (finalScore > prev) {
         try {
           localStorage.setItem('dochon_panipuri_highscore', String(finalScore));
-        } catch (e) {}
+        } catch { /* ignore */ }
         return finalScore;
       }
       return prev;

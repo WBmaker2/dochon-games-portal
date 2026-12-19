@@ -2,6 +2,12 @@
 // Zero external PeerJS cloud dependencies - 100% Native W3C WebRTC & Browser EventSource
 // Base Path: /p2p_signaling/${gameId}/${roomCode}
 
+import {
+  buildRoomIndexPayload,
+  parseIndexedRooms,
+  parseSignalingRooms
+} from './signalingRoomIndex';
+
 const DB_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_signaling';
 const ROOM_INDEX_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_room_index';
 const STALE_ROOM_PRUNE_MS = 120000; // 2 minutes inactivity threshold for opportunistic cleanup
@@ -261,18 +267,55 @@ export class FirebaseSignaling {
     }
 
     // 3. Sync lightweight room index + Start 8-second Heartbeat + pagehide cleanup
-    this._syncRoomIndex(cleanCode, {
+    this._syncRoomIndex(cleanCode, buildRoomIndexPayload({
       hostName: safeHostName,
       status: 'lobby',
       guestCount: 0,
       spectatorCount: 0,
       heartbeat: now
-    });
+    }));
     this.startHeartbeat(cleanCode);
     this._registerPageHideCleanup(cleanCode);
     this._pruneExpiredRooms(cleanCode);
 
     return cleanCode;
+  }
+
+  /**
+   * Host Migration: promotes a surviving guest to room host after the original host disconnects.
+   * Updates both /p2p_signaling and /p2p_room_index and resumes host heartbeat.
+   */
+  async claimHostRole(roomCode, { id = 'host', name = '방장', team = 'green' } = {}) {
+    const cleanCode = String(roomCode || '').trim();
+    if (!cleanCode) return false;
+    const now = Date.now();
+    const safeHostName = (String(name || '방장').trim() || '방장').slice(0, 16);
+    const url = this._getRoomUrl(cleanCode);
+
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        host: {
+          id: String(id || 'host'),
+          name: safeHostName,
+          team,
+          migratedAt: now,
+          createdAt: now
+        },
+        heartbeat: now
+      })
+    });
+    if (!res.ok) return false;
+
+    this.stopHostWatchdog();
+    await this._patchRoomIndex(cleanCode, {
+      hostName: safeHostName,
+      heartbeat: now
+    });
+    this.startHeartbeat(cleanCode);
+    this._registerPageHideCleanup(cleanCode);
+    return true;
   }
 
   // --- Host: Heartbeat Keep-Alive ---
@@ -345,20 +388,8 @@ export class FirebaseSignaling {
       const idxRes = await fetch(`${ROOM_INDEX_BASE_URL}/${this.gameId}.json`);
       if (idxRes.ok) {
         const idxData = await idxRes.json();
-        if (idxData && typeof idxData === 'object') {
-          const indexedRooms = Object.entries(idxData)
-            .filter(([, meta]) => meta && meta.hostName && meta.status === 'lobby')
-            .filter(([, meta]) => now - (meta.heartbeat || 0) < 35000)
-            .map(([code, meta]) => ({
-              code: String(code),
-              hostName: meta.hostName || '방장',
-              guestCount: Number(meta.guestCount) || 0,
-              spectatorCount: Number(meta.spectatorCount) || 0,
-              heartbeat: meta.heartbeat || 0
-            }))
-            .sort((a, b) => b.heartbeat - a.heartbeat);
-          if (indexedRooms.length > 0) return indexedRooms;
-        }
+        const indexedRooms = parseIndexedRooms(idxData, now);
+        if (indexedRooms.length > 0) return indexedRooms;
       }
     } catch {
       // Fallback to signaling root scan
@@ -369,22 +400,7 @@ export class FirebaseSignaling {
       const res = await fetch(`${DB_BASE_URL}/${this.gameId}.json`);
       if (!res.ok) return [];
       const data = await res.json();
-      if (!data || typeof data !== 'object') return [];
-      return Object.entries(data)
-        .filter(([, room]) => room && room.host && room.status === 'lobby')
-        .filter(([, room]) => now - (room.heartbeat || room.host.createdAt || 0) < 35000)
-        .map(([code, room]) => {
-          const guestValues = room.guests ? Object.values(room.guests) : [];
-          const spectatorCount = guestValues.filter(g => g && g.spectator).length;
-          return {
-            code: String(code),
-            hostName: room.host.name || '방장',
-            guestCount: guestValues.length - spectatorCount,
-            spectatorCount,
-            heartbeat: room.heartbeat || 0
-          };
-        })
-        .sort((a, b) => b.heartbeat - a.heartbeat);
+      return parseSignalingRooms(data, now);
     } catch {
       return [];
     }

@@ -1,5 +1,5 @@
 // Dochon Bubble Tea Cafe - 2D Canvas Procedural Rendering & Physics Engine
-import { CUP_CONFIG, RATING_CONFIG, STEP_PEARLS, STEP_TEA, STEP_SYRUP, STEP_SERVE } from './bubbleTeaConstants';
+import { CUP_CONFIG, STEP_PEARLS, STEP_TEA, STEP_SYRUP, STEP_SERVE } from './bubbleTeaConstants';
 
 export class BubbleTeaEngine {
   constructor(canvas) {

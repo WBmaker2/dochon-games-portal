@@ -27,12 +27,10 @@ import {
   Star,
   Scissors,
   CheckCircle2,
-  AlertCircle,
   Play,
   Flame,
   Clock,
   Sparkles,
-  Award,
   Crown
 } from 'lucide-react';
 import './pizza.css';
@@ -54,7 +52,7 @@ export default function PizzaGame({ onScoreSubmitted }) {
   const [highScore, setHighScore] = useState(() => {
     try {
       return Number(localStorage.getItem('dochon_pizza_highscore')) || 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -79,7 +77,7 @@ export default function PizzaGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Hall of Fame Leaderboard Submission States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'pizza', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, isSubmitting, submitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'pizza', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Real-time animation loop (Capped at 30FPS for 50% GPU Reduction)
   const lastRenderTimeRef = useRef(0);
@@ -177,7 +175,7 @@ export default function PizzaGame({ onScoreSubmitted }) {
       const newHigh = Math.max(prev, score);
       try {
         localStorage.setItem('dochon_pizza_highscore', String(newHigh));
-      } catch (e) {}
+      } catch { /* ignore */ }
       return newHigh;
     });
   };
@@ -220,7 +218,7 @@ export default function PizzaGame({ onScoreSubmitted }) {
   };
 
   // Pointer Up (Finalize cut)
-  const handlePointerUp = (e) => {
+  const handlePointerUp = (_e) => {
     const engine = engineRef.current;
     if (!engine || !engine.isDragging) return;
 
@@ -316,7 +314,7 @@ export default function PizzaGame({ onScoreSubmitted }) {
         const newHigh = Math.max(prev, finalTotalScore);
         try {
           localStorage.setItem('dochon_pizza_highscore', String(newHigh));
-        } catch (e) {}
+        } catch { /* ignore */ }
         return newHigh;
       });
     } else {

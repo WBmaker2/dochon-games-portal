@@ -1,6 +1,6 @@
 import React from 'react';
-import { BLOCK_INFO, BLOCK_TYPE } from './kidsCodingConstants';
-import { X, Trophy, Sparkles, HelpCircle, Compass, Zap, Repeat, ArrowRight, Star } from 'lucide-react';
+import { BLOCK_INFO } from './kidsCodingConstants';
+import { X, Trophy, Compass, Zap, Star } from 'lucide-react';
 
 export default function KidsCodingHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

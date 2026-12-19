@@ -27,7 +27,7 @@ export default function PacManGame({ onScoreSubmitted }) {
       engine.toggleMute();
     }
   }, [globalMuted]);
-  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'pacman', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, handleScoreSubmit } = useScoreSubmit({ gameKey: 'pacman', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
   const [comboText, setComboText] = useState('');
 
   const gameStateRef = useRef({

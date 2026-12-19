@@ -4,7 +4,6 @@
  */
 
 import {
-  DIRECTION,
   DIRECTION_DELTA,
   TILE_TYPE,
   BLOCK_TYPE

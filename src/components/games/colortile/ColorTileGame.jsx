@@ -29,7 +29,6 @@ import {
   Trophy,
   Shuffle,
   Lightbulb,
-  Award,
   Crown,
   Heart
 } from 'lucide-react';
@@ -73,7 +72,7 @@ export default function ColorTileGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Leaderboard Registration State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'colortile', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'colortile', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   const boardRef = useRef(null);
   const comboTimerRef = useRef(null);
@@ -129,7 +128,7 @@ export default function ColorTileGame({ onScoreSubmitted }) {
   }, [gameMode]);
 
   // Handle Game Over
-  const handleGameOver = (reason) => {
+  const handleGameOver = (_reason) => {
     setGameState('gameover');
     soundManager.playGameOver();
   };

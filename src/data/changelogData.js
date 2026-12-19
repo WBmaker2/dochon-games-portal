@@ -3,10 +3,39 @@
 
 export const CHANGELOG_DATA = [
   {
+    "version": "v1.62.0",
+    "date": "2026-12-20",
+    "title": "🛡️ 게임 안정성·코드 품질 대폭 개선 · 공룡 달리기 WebP 경량화 · 멀티플레이 연결 복원력 고도화",
+    "badge": "LATEST",
+    "badgeColor": "emerald",
+    "items": [
+      {
+        "tag": "BUG FIX",
+        "tagColor": "emerald",
+        "text": "[잠재 런타임 오류 전면 수정] 마법사 게임 텍스트 연출 중복 정의, 마이크로 카트·학교 탈출 술래잡기 점수 등록 상태 동기화, 멀티플레이 5종 비동기 연결 안전성 및 벽돌 깨기·과일 합치기 분기 스코프를 정비했습니다"
+      },
+      {
+        "tag": "PERFORMANCE",
+        "tagColor": "blue",
+        "text": "[에셋 WebP 경량화 & 오프라인 아카이브 캐싱] 공룡 달리기 스프라이트 7종을 WebP로 전환해 용량을 크게 줄이고, 업데이트 내역 아카이브에도 오프라인 캐시를 적용했습니다"
+      },
+      {
+        "tag": "MULTIPLAYER",
+        "tagColor": "amber",
+        "text": "[멀티플레이 연결 복원력 고도화] 일시적 Wi-Fi 끊김에 대비한 지수 백오프 재연결 스케줄러, 방장 이탈 시 자동 호스트 선출·위임 모듈, 전용 중계(TURN) 서버 구성 가이드를 구축했습니다"
+      },
+      {
+        "tag": "ARCHITECTURE",
+        "tagColor": "purple",
+        "text": "[스타일·시그널링 모듈화 & 품질 게이트 강화] 포털 스타일시트와 방 목록 인덱스 유틸을 도메인별로 분리하고, 정적 분석 경고를 928건에서 100건 미만으로 대폭 감축했습니다"
+      }
+    ]
+  },
+  {
     "version": "v1.61.0",
     "date": "2026-12-19",
     "title": "⚡ 포털 성능·보안 강화 · 업데이트 내역 경량화 · 멀티플레이 AI 혼합 채우기 및 재경기 공용화",
-    "badge": "LATEST",
+    "badge": "UPDATE",
     "badgeColor": "emerald",
     "items": [
       {

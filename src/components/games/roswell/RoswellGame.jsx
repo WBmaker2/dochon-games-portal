@@ -5,7 +5,7 @@ import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, REQUIRED_PARTS, SCENES } from './roswellConstants';
 import RoswellHowToPlayModal from './RoswellHowToPlayModal';
-import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, Trophy, Sparkles, Compass, CheckCircle2, Send } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, CheckCircle2, Send } from 'lucide-react';
 import './roswell.css';
 
 export default function RoswellGame({ onScoreSubmitted }) {
@@ -41,7 +41,7 @@ export default function RoswellGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Leaderboard Submission States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'roswell', score: logicRef.current ? logicRef.current.getFinalScore() : hudState.score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'roswell', score: logicRef.current ? logicRef.current.getFinalScore() : hudState.score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Synchronize Game State callback
   const handleLogicEvent = useCallback((state) => {

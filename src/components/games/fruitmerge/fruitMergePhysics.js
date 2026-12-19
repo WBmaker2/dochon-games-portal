@@ -649,7 +649,7 @@ function drawFruitFeatures(ctx, level, r, data) {
       ctx.fill();
       break;
 
-    case 1: // 🍓 딸기 (초록 꼭지 & 콕콕 씨앗)
+    case 1: { // 🍓 딸기 (초록 꼭지 & 콕콕 씨앗)
       ctx.fillStyle = '#10B981';
       for (let i = 0; i < 5; i++) {
         const ang = (i * Math.PI * 2) / 5 - Math.PI / 2;
@@ -666,6 +666,7 @@ function drawFruitFeatures(ctx, level, r, data) {
         ctx.fill();
       });
       break;
+    }
 
     case 2: // 🍇 포도 (보랏빛 광택 & 꼭지)
       ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';

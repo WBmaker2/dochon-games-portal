@@ -561,18 +561,6 @@ export class MagicGameLogic {
     });
   }
 
-  updateFloatingTexts() {
-    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
-      const ft = this.floatingTexts[i];
-      ft.y -= 1.2;
-      ft.life--;
-      ft.alpha = ft.life / 45;
-      if (ft.life <= 0) {
-        this.floatingTexts.splice(i, 1);
-      }
-    }
-  }
-
   createSparkleParticle(x, y, color) {
     this.particles.push({
       x: x,

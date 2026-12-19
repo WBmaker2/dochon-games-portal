@@ -1,6 +1,6 @@
 import React from 'react';
-import { BRICK_TYPES, POWERUP_TYPES } from './brickBreakerConstants';
-import { X, Trophy, Sparkles, HelpCircle, Shield, Zap, Flame, Compass } from 'lucide-react';
+import { POWERUP_TYPES } from './brickBreakerConstants';
+import { X, Trophy, Sparkles, Zap, Flame, Compass } from 'lucide-react';
 
 export default function BrickBreakerHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

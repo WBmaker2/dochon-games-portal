@@ -143,7 +143,7 @@ class PirateCoinAudio {
       noise.connect(noiseGain);
       noiseGain.connect(this.ctx.destination);
       noise.start(now);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // --- Cannonball Launch ---

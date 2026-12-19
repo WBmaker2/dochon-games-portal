@@ -8,12 +8,8 @@ import {
   VolumeX,
   HelpCircle,
   Play,
-  Users,
-  Anchor,
   Compass,
   ArrowLeft,
-  Shield,
-  Zap,
   Check
 } from 'lucide-react';
 import {
@@ -22,7 +18,6 @@ import {
   MATCH_DURATION_SEC,
   SHIP_CLASSES,
   ITEM_TYPES,
-  TEAM_BASES,
   AI_DIFFICULTIES
 } from './pirateCoinConstants.js';
 import { PirateCoinMap } from './pirateCoinMap.js';
@@ -79,7 +74,7 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
   // Game Over States
   const [finalRankings, setFinalRankings] = useState([]);
   const [finalScore, setFinalScore] = useState(0);
-  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName: submitName, setPlayerName: setSubmitName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'piratecoin', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'error', initialName: playerName });
+  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName: submitName, setPlayerName: setSubmitName, isSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'piratecoin', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'error', initialName: playerName });
 
   // Canvas Refs
   const canvasRef = useRef(null);
@@ -244,7 +239,7 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
       navigator.clipboard.writeText(activeRoomCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   // --- Host Room Action ---
@@ -256,7 +251,7 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
       setActiveRoomCode(code);
       setIsHost(true);
       setIsConnecting(false);
-    } catch (e) {
+    } catch {
       setIsConnecting(false);
     }
   };
@@ -274,7 +269,7 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
       setActiveRoomCode(code);
       setIsHost(false);
       setIsConnecting(false);
-    } catch (e) {
+    } catch {
       setIsConnecting(false);
     }
   };

@@ -44,7 +44,7 @@ class HalfMoonAudio {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.08);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Card Placed on Board
@@ -69,7 +69,7 @@ class HalfMoonAudio {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Phase Match Combo Chime (별빛 하모니)
@@ -96,7 +96,7 @@ class HalfMoonAudio {
         osc.start(this.ctx.currentTime + idx * 0.06);
         osc.stop(this.ctx.currentTime + idx * 0.06 + 0.25);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Special Card Power Activation (신비로운 우주 파동)
@@ -121,7 +121,7 @@ class HalfMoonAudio {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.35);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Full Cycle Line Complete Fanfare (달무리 완성 대박 팡파르)
@@ -148,7 +148,7 @@ class HalfMoonAudio {
         osc.start(this.ctx.currentTime + i * 0.08);
         osc.stop(this.ctx.currentTime + i * 0.08 + 0.4);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Victory / Game Clear
@@ -175,7 +175,7 @@ class HalfMoonAudio {
         osc.start();
         osc.stop(this.ctx.currentTime + 0.8);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Defeat / Game Over
@@ -202,7 +202,7 @@ class HalfMoonAudio {
         osc.start(this.ctx.currentTime + idx * 0.12);
         osc.stop(this.ctx.currentTime + idx * 0.12 + 0.25);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

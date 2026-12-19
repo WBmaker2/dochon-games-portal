@@ -74,7 +74,7 @@ class MicroKartAudioEngine {
 
       noise.start(now);
       noise.stop(now + 0.16);
-    } catch (e) {
+    } catch {
       // Audio error safety
     }
   }
@@ -102,7 +102,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.45);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 3. Item Mystery Box Pickup (Sparkling chime)
@@ -130,7 +130,7 @@ class MicroKartAudioEngine {
         osc.start(now + idx * 0.05);
         osc.stop(now + idx * 0.05 + 0.22);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 4. Banana Slip (Slide down whistle + spin)
@@ -156,7 +156,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.42);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 5. Water Balloon Pop / Splash
@@ -182,7 +182,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.28);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 6. Rocket Fire & Explosion
@@ -208,7 +208,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.22);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playRocketExplosion() {
@@ -238,7 +238,7 @@ class MicroKartAudioEngine {
 
       noise.start(now);
       noise.stop(now + 0.35);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 7. Shield Guard Activate
@@ -264,7 +264,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.32);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 8. Bumper Collision / Guard Rail Bonk
@@ -294,7 +294,7 @@ class MicroKartAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 9. Lap Passed Sound (Ding-Dong)
@@ -321,7 +321,7 @@ class MicroKartAudioEngine {
         osc.start(now + i * 0.12);
         osc.stop(now + i * 0.12 + 0.38);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 10. Victory Fanfare
@@ -356,7 +356,7 @@ class MicroKartAudioEngine {
         osc.start(now + t);
         osc.stop(now + t + d + 0.05);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

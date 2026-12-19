@@ -53,7 +53,7 @@ class EarthBeeAudio {
 
       this.humOsc.start();
       this.isHumming = true;
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   updateFlightHum(speedRatio = 1) {
@@ -61,7 +61,7 @@ class EarthBeeAudio {
     try {
       const targetFreq = 100 + speedRatio * 40; // 100Hz ~ 140Hz based on speed
       this.humOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.05);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   stopFlightHum() {
@@ -72,13 +72,13 @@ class EarthBeeAudio {
       }
       setTimeout(() => {
         if (this.humOsc) {
-          try { this.humOsc.stop(); } catch (e) {}
+          try { this.humOsc.stop(); } catch { /* ignore */ }
           this.humOsc.disconnect();
           this.humOsc = null;
         }
         this.isHumming = false;
       }, 60);
-    } catch (e) {
+    } catch {
       this.isHumming = false;
     }
   }
@@ -106,7 +106,7 @@ class EarthBeeAudio {
 
       osc.start(now);
       osc.stop(now + 0.15);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Resonant Flower Bloom Sound
@@ -137,7 +137,7 @@ class EarthBeeAudio {
         osc.start(now + i * 0.03);
         osc.stop(now + 0.45);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Multi-Combo Celebration Arpeggio
@@ -167,7 +167,7 @@ class EarthBeeAudio {
         osc.start(now + i * 0.06);
         osc.stop(now + i * 0.06 + 0.25);
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Level Up Garden Bloom Fanfare
@@ -196,7 +196,7 @@ class EarthBeeAudio {
         osc.start(now + idx * 0.08);
         osc.stop(now + idx * 0.08 + 0.7);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Game Complete / Time Up Gentle Chord
@@ -224,7 +224,7 @@ class EarthBeeAudio {
         osc.start(now + idx * 0.12);
         osc.stop(now + idx * 0.12 + 0.6);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // UI Button Click Sound
@@ -250,7 +250,7 @@ class EarthBeeAudio {
 
       osc.start(now);
       osc.stop(now + 0.05);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

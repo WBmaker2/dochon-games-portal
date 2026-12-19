@@ -5,7 +5,6 @@ import {
   CANVAS_HEIGHT,
   BOX_LEFT,
   BOX_RIGHT,
-  BOX_BOTTOM,
   SPAWN_Y,
   DROP_COOLDOWN_MS,
   FRUITS,
@@ -23,11 +22,9 @@ import {
   VolumeX,
   HelpCircle,
   RotateCcw,
-  Sparkles,
   Trophy,
   Dices,
   Send,
-  User,
   CheckCircle2,
   ArrowLeft,
   ArrowRight,
@@ -42,7 +39,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
     try {
       const saved = localStorage.getItem('dochon_fruitmerge_best');
       return saved ? Number(saved) : 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -68,7 +65,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
   const [canDrop, setCanDrop] = useState(true);
 
   // Leaderboard Form State
-  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'fruitmerge', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'fruitmerge', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Canvas & Physics Refs
   const canvasRef = useRef(null);
@@ -205,7 +202,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
         if (updated > oldBest) {
           try {
             localStorage.setItem('dochon_fruitmerge_best', String(updated));
-          } catch (e) {}
+          } catch { /* ignore */ }
           return updated;
         }
         return oldBest;
@@ -215,7 +212,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
   }, []);
 
   // Fruit Merge Milestone Callback
-  const handleFruitMerge = useCallback((mergedLevel, combo) => {
+  const handleFruitMerge = useCallback((mergedLevel, _combo) => {
     setMaxFruitLevel(prev => Math.max(prev, mergedLevel));
 
     // Giant Watermelon Celebration!
@@ -227,7 +224,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
           spread: 80,
           origin: { y: 0.6 }
         });
-      } catch (e) {}
+      } catch { /* ignore */ }
     } else {
       haptics.medium();
     }
@@ -376,7 +373,7 @@ export default function FruitMergeGame({ onScoreSubmitted }) {
     handlePointerMove(e);
   };
 
-  const handlePointerUp = (e) => {
+  const handlePointerUp = (_e) => {
     if (gameState === 'playing' && canDrop) {
       triggerDrop();
     }

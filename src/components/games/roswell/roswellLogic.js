@@ -1,5 +1,5 @@
 // Canvas 2D Adventure & Puzzle Logic Engine for Dochon Roswell UFO Adventure
-import { CANVAS_WIDTH, CANVAS_HEIGHT, SCENES, ITEMS, SCORE_CONFIG, RETRO_COLORS } from './roswellConstants';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, SCENES, ITEMS, SCORE_CONFIG } from './roswellConstants';
 import { roswellAudio } from './roswellAudio';
 
 export class RoswellLogic {
@@ -165,7 +165,7 @@ export class RoswellLogic {
   }
 
   // 1. Scene 1: Crash Site Interactions
-  handleCrashSiteClick(x, y, selectedItem) {
+  handleCrashSiteClick(x, y, _selectedItem) {
     // UFO Ship (x: 240~560, y: 160~380)
     if (x >= 240 && x <= 560 && y >= 160 && y <= 380) {
       if (this.collectedParts.length === 3) {

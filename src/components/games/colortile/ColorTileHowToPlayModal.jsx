@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Lightbulb, MousePointer, HelpCircle, CheckCircle, Zap, Clock, Shuffle } from 'lucide-react';
+import { X, Sparkles, Lightbulb, MousePointer, Zap, Clock } from 'lucide-react';
 
 export default function ColorTileHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import {
-  Play,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -10,16 +9,11 @@ import {
   HelpCircle,
   Undo2,
   Lightbulb,
-  Zap,
-  CheckCircle,
   Crown,
   Layers,
-  ArrowRight,
-  Flame,
   Wand2,
   AlertCircle,
-  Search,
-  Check
+  Search
 } from 'lucide-react';
 import { soundFx } from '../../../utils/audio';
 import { getLocalHighScore } from '../../../utils/leaderboardApi';
@@ -28,7 +22,6 @@ import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import {
   SUITS,
   SUIT_KEYS,
-  DRAW_MODES,
   SCORING
 } from './solitaireConstants';
 import {
@@ -82,7 +75,7 @@ export default function SolitaireGame({ onScoreSubmitted }) {
   // Victory & Auto Complete
   const [isWon, setIsWon] = useState(false);
   const [isAutoCompleting, setIsAutoCompleting] = useState(false);
-  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'solitaire', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, handleScoreSubmit } = useScoreSubmit({ gameKey: 'solitaire', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // 🌟 4-King Free Slot Rule Check
   const kingColumnsCount = gameState.tableau.filter(col => col.length > 0 && col[0].rank === 13).length;

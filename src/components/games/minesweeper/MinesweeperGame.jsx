@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import {
-  Play,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -15,9 +14,6 @@ import {
   Crown,
   Timer,
   Bomb,
-  CheckCircle,
-  AlertTriangle,
-  Smile,
   Zap
 } from 'lucide-react';
 import { soundFx } from '../../../utils/audio';
@@ -81,7 +77,7 @@ export default function MinesweeperGame({ onScoreSubmitted }) {
   }, [globalMuted]);
 
   // Victory Submission Form
-  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'minesweeper', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, handleScoreSubmit } = useScoreSubmit({ gameKey: 'minesweeper', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Touch Long-press Handler
   const longPressTimerRef = useRef(null);
@@ -269,7 +265,7 @@ export default function MinesweeperGame({ onScoreSubmitted }) {
         spread: 90,
         origin: { y: 0.6 }
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
 
     setCoachMsg(`🎉 축하합니다! 모든 지뢰를 완벽하게 찾아냈습니다! (보너스 +${activeDifficulty.baseClearBonus + timeBonus + shieldBonus}점)`);
   };

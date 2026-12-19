@@ -32,10 +32,8 @@ import {
   HelpCircle,
   RotateCcw,
   Trophy,
-  Flame,
   Zap,
   Sparkles,
-  Award,
   Send,
   CheckCircle2
 } from 'lucide-react';
@@ -106,7 +104,7 @@ export default function CricketGame({ onScoreSubmitted }) {
       engine.toggleMute();
     }
   }, [globalMuted]);
-  const { isSubmitted: submittedSuccess, setIsSubmitted: setSubmittedSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'cricket', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { isSubmitted: submittedSuccess, setIsSubmitted: setSubmittedSuccess, playerName, setPlayerName, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'cricket', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Load High Score from LocalStorage
   useEffect(() => {
@@ -249,7 +247,7 @@ export default function CricketGame({ onScoreSubmitted }) {
         setHighScore(newScore);
         try {
           localStorage.setItem('dochon_cricket_high_score', String(newScore));
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
 
       // Audio & Particle Effects

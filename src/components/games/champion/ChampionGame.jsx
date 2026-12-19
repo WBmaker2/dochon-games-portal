@@ -8,7 +8,6 @@ import {
   OVERWORLD_MAP,
   TILES,
   NPCS,
-  SPORTS,
   TEAMS
 } from './championConstants';
 import {
@@ -32,17 +31,8 @@ import {
   HelpCircle,
   RotateCcw,
   Trophy,
-  Sparkles,
-  Flame,
-  Award,
-  Crown,
-  Send,
-  User,
   ArrowRight,
-  CheckCircle2,
-  Flag,
-  Swords,
-  Scroll
+  CheckCircle2
 } from 'lucide-react';
 
 export default function ChampionGame({ onScoreSubmitted }) {
@@ -79,7 +69,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
 
   // Result & Leaderboard Submission
   const [lastMatchResult, setLastMatchResult] = useState(null); // { sport, score, won }
-  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'champion', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'champion', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Canvas & Physics Loop Refs
   const canvasRef = useRef(null);
@@ -533,7 +523,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
     }
 
     // Moving Targets
-    engine.targets.forEach((t, i) => {
+    engine.targets.forEach((t, _i) => {
       // Stand Line
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 3;
@@ -796,7 +786,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
             championAudio.playGameVictory();
             try {
               confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-            } catch (e) {}
+            } catch { /* ignore */ }
             setGameMode('grand_champion');
           } else {
             setGameMode('result');
@@ -836,7 +826,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
             championAudio.playGameVictory();
             try {
               confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-            } catch (e) {}
+            } catch { /* ignore */ }
             setGameMode('grand_champion');
           } else {
             setGameMode('result');
@@ -870,7 +860,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
             championAudio.playGameVictory();
             try {
               confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-            } catch (e) {}
+            } catch { /* ignore */ }
             setGameMode('grand_champion');
           } else {
             setGameMode('result');
@@ -904,7 +894,7 @@ export default function ChampionGame({ onScoreSubmitted }) {
             championAudio.playGameVictory();
             try {
               confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-            } catch (e) {}
+            } catch { /* ignore */ }
             setGameMode('grand_champion');
           } else {
             setGameMode('result');

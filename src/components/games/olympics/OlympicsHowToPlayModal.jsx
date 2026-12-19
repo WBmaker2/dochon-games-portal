@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Award, Target, Zap, Flame } from 'lucide-react';
+import { X, Award } from 'lucide-react';
 
 export default function OlympicsHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

@@ -1,6 +1,6 @@
 // How to Play Guide Modal for Dochon Pangolin Adventure
 import React from 'react';
-import { X, Trophy, Sparkles, Heart, Zap, Flame, Compass } from 'lucide-react';
+import { X, Trophy, Sparkles, Heart, Zap, Compass } from 'lucide-react';
 
 export default function PangolinHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

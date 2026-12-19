@@ -50,7 +50,7 @@ class BrickBreakerAudio {
   }
 
   // 2. Brick Hit Sound with Pitch-Ascending Combo Harmony
-  playBrickHit(isDestroyed = true, brickType = 'NORMAL') {
+  playBrickHit(isDestroyed = true, _brickType = 'NORMAL') {
     if (this.isMuted) return;
     this.init();
     if (!this.ctx) return;

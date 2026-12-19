@@ -20,12 +20,8 @@ import {
   VolumeX,
   HelpCircle,
   Trophy,
-  Award,
   Edit3,
-  Sparkles,
-  Gamepad2,
   Trash2,
-  Pause,
   ChevronLeft,
   ChevronRight,
   ArrowUp
@@ -77,7 +73,7 @@ export default function JerryLawsonGame({ onScoreSubmitted }) {
   );
 
   // Score Registration State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'jerrylawson', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'jerrylawson', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Input Tracking
   const inputRef = useRef({

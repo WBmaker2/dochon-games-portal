@@ -547,7 +547,7 @@ export class PirateCoinLogic {
   }
 
   // --- Item Crate Interactions ---
-  _handleCrateInteractions(nowSec) {
+  _handleCrateInteractions(_nowSec) {
     this.players.forEach((p) => {
       if (!p.alive || p.currentSlotItem) return;
 
@@ -640,7 +640,7 @@ export class PirateCoinLogic {
   }
 
   // --- AI Bot Decision Tree ---
-  _updateAiDecision(bot, nowSec) {
+  _updateAiDecision(bot, _nowSec) {
     const base = TEAM_BASES[bot.teamId];
     let targetX = ISLAND_CENTER.x;
     let targetY = ISLAND_CENTER.y;

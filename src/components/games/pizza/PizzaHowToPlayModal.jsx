@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Scissors, Award, Sparkles, HelpCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+import { X, Scissors, Award, Sparkles, HelpCircle, CheckCircle2 } from 'lucide-react';
 import { haptics } from '../../../utils/haptics';
 
 export default function PizzaHowToPlayModal({ isOpen, onClose }) {

@@ -6,7 +6,6 @@ import {
   CANVAS_WIDTH,
   CANVAS_HEIGHT,
   GROUND_Y,
-  PHYSICS_CONFIG,
   TERRAIN_ITEM_TYPES
 } from './gnomeConstants';
 

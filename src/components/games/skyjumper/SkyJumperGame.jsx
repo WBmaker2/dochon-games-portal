@@ -16,10 +16,7 @@ import {
   Pause,
   ArrowLeft,
   ArrowRight,
-  Crosshair,
-  Zap,
-  Sparkles,
-  Rocket
+  Crosshair
 } from 'lucide-react';
 import './skyjumper.css';
 
@@ -32,7 +29,7 @@ export default function SkyJumperGame({ onScoreSubmitted }) {
     try {
       const saved = localStorage.getItem('dochon_skyjumper_best');
       return saved ? parseInt(saved, 10) || 0 : 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -52,7 +49,7 @@ export default function SkyJumperGame({ onScoreSubmitted }) {
   const [gameOverReason, setGameOverReason] = useState('추락');
 
   // Leaderboard State
-  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'skyjumper', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName, setPlayerName, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'skyjumper', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Canvas & Physics Engine Refs
   const canvasRef = useRef(null);
@@ -81,7 +78,7 @@ export default function SkyJumperGame({ onScoreSubmitted }) {
             if (engine.score > prev) {
               try {
                 localStorage.setItem('dochon_skyjumper_best', String(engine.score));
-              } catch (e) {}
+              } catch { /* ignore */ }
               return engine.score;
             }
             return prev;
@@ -94,10 +91,10 @@ export default function SkyJumperGame({ onScoreSubmitted }) {
         setScore(finalScore);
         setGameState('GAME_OVER');
       },
-      onMilestone: (alt) => {
+      onMilestone: (_alt) => {
         haptics.success();
       },
-      onItemCollect: (type) => {
+      onItemCollect: (_type) => {
         haptics.medium();
       }
     });

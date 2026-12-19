@@ -6,8 +6,6 @@ import {
   PAN_CENTER_X,
   PAN_CENTER_Y,
   PAN_RADIUS,
-  GRAZE_DISTANCE,
-  GRAZE_SCORE,
   ITEM_TYPES
 } from './popcornConstants';
 
@@ -53,7 +51,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.13);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playHit() {
@@ -74,7 +72,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.26);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playShield() {
@@ -96,7 +94,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.32);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playHeal() {
@@ -115,7 +113,7 @@ class SoundManager {
         osc.start(now + idx * 0.06);
         osc.stop(now + idx * 0.06 + 0.22);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playDash() {
@@ -136,7 +134,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.2);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playItem() {
@@ -157,7 +155,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.14);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playGraze() {
@@ -176,7 +174,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.05);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playBossRoar() {
@@ -198,7 +196,7 @@ class SoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.9);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playVictory() {
@@ -218,7 +216,7 @@ class SoundManager {
         osc.start(now + idx * 0.1);
         osc.stop(now + idx * 0.1 + 0.4);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   playGameOver() {
@@ -238,7 +236,7 @@ class SoundManager {
         osc.start(now + idx * 0.18);
         osc.stop(now + idx * 0.18 + 0.28);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

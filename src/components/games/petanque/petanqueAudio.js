@@ -54,7 +54,7 @@ class PetanqueAudio {
       osc2.start(now);
       osc1.stop(now + 0.26);
       osc2.stop(now + 0.26);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 2. Sand / Gravel ground impact thud
@@ -81,7 +81,7 @@ class PetanqueAudio {
 
       osc.start(now);
       osc.stop(now + 0.17);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 3. Throw Release Whoosh
@@ -107,7 +107,7 @@ class PetanqueAudio {
 
       osc.start(now);
       osc.stop(now + 0.16);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 4. Measuring Tape Whistle / Reveal
@@ -134,7 +134,7 @@ class PetanqueAudio {
         osc.start(now + idx * 0.06);
         osc.stop(now + idx * 0.06 + 0.14);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 5. Point Score Fanfare
@@ -161,7 +161,7 @@ class PetanqueAudio {
         osc.start(now + idx * 0.08);
         osc.stop(now + idx * 0.08 + 0.3);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 6. Final Match Victory Celebration Fanfare
@@ -193,7 +193,7 @@ class PetanqueAudio {
         osc.start(now + item.t);
         osc.stop(now + item.t + item.d + 0.05);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 7. Whistle Start
@@ -220,7 +220,7 @@ class PetanqueAudio {
 
       osc.start(now);
       osc.stop(now + 0.25);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

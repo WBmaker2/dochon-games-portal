@@ -3,7 +3,7 @@ import { soundFx } from '../../../utils/audio';
 import { getLocalHighScore } from '../../../utils/leaderboardApi';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
-import { Play, Pause, RotateCcw, Volume2, VolumeX, Trophy, ArrowUp, ArrowDown, Sparkles } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, Trophy, ArrowUp, ArrowDown, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, GROUND_Y, INITIAL_PLAYER_STATE, INITIAL_GAME_CONFIG } from './dinoConstants';
 import './dino.css';
@@ -27,7 +27,7 @@ export default function DinoGame({ onScoreSubmitted }) {
       engine.toggleMute();
     }
   }, [globalMuted]);
-  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'dino', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName: studentName, isSubmitted: submitted, setPlayerName: setStudentName, setIsSubmitted: setSubmitted, handleScoreSubmit } = useScoreSubmit({ gameKey: 'dino', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
   const [comboBadge, setComboBadge] = useState('');
 
   // Asset references
@@ -62,13 +62,13 @@ export default function DinoGame({ onScoreSubmitted }) {
     };
 
     Promise.all([
-      loadImage(`${baseUrl}assets/dino/dino_run.png`),
-      loadImage(`${baseUrl}assets/dino/dino_jump.png`),
-      loadImage(`${baseUrl}assets/dino/dino_duck.png`),
-      loadImage(`${baseUrl}assets/dino/dino_hurt.png`),
-      loadImage(`${baseUrl}assets/dino/obs_backpack.png`),
-      loadImage(`${baseUrl}assets/dino/obs_cone.png`),
-      loadImage(`${baseUrl}assets/dino/obs_ghost.png`),
+      loadImage(`${baseUrl}assets/dino/dino_run.webp`),
+      loadImage(`${baseUrl}assets/dino/dino_jump.webp`),
+      loadImage(`${baseUrl}assets/dino/dino_duck.webp`),
+      loadImage(`${baseUrl}assets/dino/dino_hurt.webp`),
+      loadImage(`${baseUrl}assets/dino/obs_backpack.webp`),
+      loadImage(`${baseUrl}assets/dino/obs_cone.webp`),
+      loadImage(`${baseUrl}assets/dino/obs_ghost.webp`),
       loadImage(`${baseUrl}assets/dino/bg_school.webp`),
     ]).then(([dinoRun, dinoJump, dinoDuck, dinoHurt, obsBackpack, obsCone, obsGhost, bgSchool]) => {
       assetsRef.current = {

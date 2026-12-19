@@ -12,12 +12,11 @@ import {
   BOARD_WIDTH,
   BOARD_HEIGHT,
   BLOCK_SIZE,
-  PREVIEW_SIZE,
   COLORS,
   PIECES,
   PIECE_KEYS,
   calculateScore,
-  getDropInterval,
+  getDropInterval
 } from './tetrisConstants';
 import { tetrisSound } from './tetrisSound';
 import TetrisHowToPlayModal from './TetrisHowToPlayModal';
@@ -216,7 +215,7 @@ export default function TetrisGame({ onScoreSubmitted }) {
   const triggerLightHaptic = () => {
     try {
       if (typeof haptics.light === 'function') haptics.light();
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   const triggerImpactHaptic = () => {
@@ -226,19 +225,19 @@ export default function TetrisGame({ onScoreSubmitted }) {
       } else if (typeof haptics.medium === 'function') {
         haptics.medium();
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   const triggerSuccessHaptic = () => {
     try {
       if (typeof haptics.success === 'function') haptics.success();
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   const triggerWarningHaptic = () => {
     try {
       if (typeof haptics.warning === 'function') haptics.warning();
-    } catch (e) {}
+    } catch { /* ignore */ }
   };
 
   // Floating text creator

@@ -4,7 +4,6 @@ import {
   CANVAS_WIDTH,
   CANVAS_HEIGHT,
   PITCHER_POS,
-  BATTER_POS,
   HOME_PLATE_POS,
   PITCH_TYPES,
   TIMING_THRESHOLDS,
@@ -152,7 +151,7 @@ export function createTransparentSprite(img, threshold = 225) {
 /**
  * Select the next pitch type based on score progression, combo, and deceptive ball probability
  */
-export function selectNextPitch(score, combo) {
+export function selectNextPitch(score, _combo) {
   const roll = Math.random();
 
   // Deceptive Bad Ball (15% ~ 28% chance after score >= 400)

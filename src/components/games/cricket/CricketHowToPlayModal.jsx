@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Sparkles, Flame, Target, Zap, Shield, HelpCircle, CheckCircle2 } from 'lucide-react';
+import { X, Sparkles, Flame, Target, Zap, CheckCircle2 } from 'lucide-react';
 
 export default function CricketHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

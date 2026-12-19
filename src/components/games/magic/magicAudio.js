@@ -45,7 +45,7 @@ class MagicAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.08);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Spell cast success hit (varies by symbol)
@@ -79,7 +79,7 @@ class MagicAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.18);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Ghost purified explosion chime
@@ -106,7 +106,7 @@ class MagicAudioEngine {
         osc.start(now + idx * 0.04);
         osc.stop(now + idx * 0.04 + 0.2);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Lightning AOE Zap
@@ -133,7 +133,7 @@ class MagicAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.35);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Heart healing arpeggio
@@ -161,7 +161,7 @@ class MagicAudioEngine {
         osc.start(now + i * 0.06);
         osc.stop(now + i * 0.06 + 0.25);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Combo ascending chime
@@ -190,7 +190,7 @@ class MagicAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Player hurt / meow
@@ -216,7 +216,7 @@ class MagicAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.22);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Stage clear fanfare
@@ -244,7 +244,7 @@ class MagicAudioEngine {
         osc.start(now + i * 0.1);
         osc.stop(now + i * 0.1 + 0.3);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Boss defeat victory fanfare
@@ -279,7 +279,7 @@ class MagicAudioEngine {
           osc.stop(now + step * 0.18 + 0.45);
         });
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Game over sound
@@ -307,7 +307,7 @@ class MagicAudioEngine {
         osc.start(now + i * 0.15);
         osc.stop(now + i * 0.15 + 0.35);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

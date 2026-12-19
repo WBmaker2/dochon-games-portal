@@ -32,8 +32,6 @@ import {
   Sparkles,
   ChevronRight,
   Zap,
-  CheckCircle2,
-  AlertCircle,
   Eye
 } from 'lucide-react';
 import './kidscoding.css';
@@ -47,7 +45,7 @@ export default function KidsCodingGame({ onScoreSubmitted }) {
     try {
       const saved = localStorage.getItem('dochon_kidscoding_best');
       return saved ? parseInt(saved, 10) || 0 : 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -82,7 +80,7 @@ export default function KidsCodingGame({ onScoreSubmitted }) {
   const [rabbitJumping, setRabbitJumping] = useState(false);
 
   // Leaderboard Submission States
-  const { isSubmitted: hasSubmitted, setIsSubmitted: setHasSubmitted, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'kidscoding', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: hasSubmitted, playerName, setPlayerName, isSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'kidscoding', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Execution Timer Ref
   const runTimerRef = useRef(null);
@@ -282,7 +280,7 @@ export default function KidsCodingGame({ onScoreSubmitted }) {
   }, [currentStage, stageIndex, playbackSpeed]);
 
   // Stage Clear Logic & Score Calculation
-  const handleStageClear = (finalState) => {
+  const handleStageClear = (_finalState) => {
     stopExecution();
     haptics.success();
 
@@ -311,7 +309,7 @@ export default function KidsCodingGame({ onScoreSubmitted }) {
       setBestScore(newScore);
       try {
         localStorage.setItem('dochon_kidscoding_best', String(newScore));
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
 
     setClearedStages(prev => ({
@@ -395,7 +393,7 @@ export default function KidsCodingGame({ onScoreSubmitted }) {
   
 
   // Helper renderer for block items in script workspace
-  const renderBlockItem = (block, parentLoopId = null) => {
+  const renderBlockItem = (block, _parentLoopId = null) => {
     const isRunning = simState.activeBlockId === block.id;
 
     if (block.type === BLOCK_TYPE.LOOP) {

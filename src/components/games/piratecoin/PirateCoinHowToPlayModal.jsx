@@ -1,6 +1,6 @@
 // Dochon Games Portal - Dochon Pirate Coin Heist How To Play Guide Modal
 import React from 'react';
-import { X, Shield, Zap, Sparkles, Navigation, Anchor, Skull, Trophy } from 'lucide-react';
+import { X, Zap, Navigation, Anchor, Skull } from 'lucide-react';
 
 export default function PirateCoinHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

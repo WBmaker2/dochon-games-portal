@@ -6,7 +6,7 @@ import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, STAGES } from './pangolinConstants';
 import PangolinHowToPlayModal from './PangolinHowToPlayModal';
-import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, Trophy, Award, ArrowRight, Zap, Compass, ArrowUp, ArrowLeft, ChevronRight } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, HelpCircle, Trophy, ArrowRight, Compass } from 'lucide-react';
 import './pangolin.css';
 
 export default function PangolinGame({ onScoreSubmitted }) {
@@ -49,7 +49,7 @@ export default function PangolinGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Score Submission State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'pangolin', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'pangolin', score: hudData.score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Initialize Game Logic instance
   useEffect(() => {

@@ -415,7 +415,7 @@ export class PizzaEngine {
   }
 
   // Main Render Frame
-  render(stage, options = {}) {
+  render(stage, _options = {}) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 

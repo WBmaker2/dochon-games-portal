@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Sparkles, Star, Heart, CheckCircle2 } from 'lucide-react';
+import { X, Trophy, Sparkles } from 'lucide-react';
 
 export default function BubbleTeaHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

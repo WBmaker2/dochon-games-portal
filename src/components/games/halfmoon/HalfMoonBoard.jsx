@@ -3,7 +3,7 @@
 import React from 'react';
 import HalfMoonCard from './HalfMoonCard';
 import { evaluateMoveScore } from './halfmoonLogic';
-import { Sparkles, Zap } from 'lucide-react';
+
 
 export default function HalfMoonBoard({
   board,

@@ -1,8 +1,8 @@
 // Half Moon Game Guide & Educational Rules Modal
 
 import React from 'react';
-import { LUNAR_PHASES, SPECIAL_CARDS, SCORING_RULES } from './halfmoonConstants';
-import { X, Sparkles, BookOpen, Moon, Award, Zap, Star, ShieldCheck } from 'lucide-react';
+import { LUNAR_PHASES, SPECIAL_CARDS } from './halfmoonConstants';
+import { X, Sparkles, BookOpen, Moon, Award, Zap } from 'lucide-react';
 
 export default function HalfMoonHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

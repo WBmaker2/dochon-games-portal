@@ -49,7 +49,7 @@ class KidsCodingAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.15);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Rabbit Turn Rotation Sound
@@ -75,7 +75,7 @@ class KidsCodingAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.08);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Carrot Pluck Sound (Crisp Sparkle Ding)
@@ -104,7 +104,7 @@ class KidsCodingAudioEngine {
         osc.start(now + idx * 0.04);
         osc.stop(now + idx * 0.04 + 0.25);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Block Snap / Attach Sound (Clean Click)
@@ -130,7 +130,7 @@ class KidsCodingAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.04);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Block Remove Sound (Pop/Trash)
@@ -156,7 +156,7 @@ class KidsCodingAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.06);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Bump / Obstacle / Fall Error Sound (Gentle Bonk)
@@ -182,7 +182,7 @@ class KidsCodingAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.2);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Stage Clear Chime
@@ -211,7 +211,7 @@ class KidsCodingAudioEngine {
         osc.start(now + idx * 0.09);
         osc.stop(now + idx * 0.09 + 0.35);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 3-Star Golden Fanfare (Optimal Solution Achieved)
@@ -240,7 +240,7 @@ class KidsCodingAudioEngine {
         osc.start(now + idx * 0.06);
         osc.stop(now + idx * 0.06 + 0.4);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Game Victory Fanfare (All Stages Mastered)
@@ -276,7 +276,7 @@ class KidsCodingAudioEngine {
           osc.stop(now + chord.time + 0.5);
         });
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

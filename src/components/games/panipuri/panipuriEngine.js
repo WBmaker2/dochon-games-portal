@@ -527,7 +527,7 @@ export class PaniPuriEngine {
   }
 
   // 2. Customer Character
-  drawCustomer(ctx, customer, patiencePercent, isFever) {
+  drawCustomer(ctx, customer, patiencePercent, _isFever) {
     ctx.save();
     const cx = 180;
     const cy = 200;

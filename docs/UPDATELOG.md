@@ -1,5 +1,13 @@
 # 업데이트 내역
 
+## 2026-12-20 (v1.62.0)
+- 잠재 런타임 오류 4종을 수정했어요: `magicLogic.js` 중복 메서드 제거, 5종 멀티플레이 `*Network.js` 비동기 Promise executor 정비, `MicroKartGame.jsx`·`SchoolTagGame.jsx` `useScoreSubmit` 상태 동기화, `brickBreakerPhysics.js`·`fruitMergePhysics.js` `case` 블록 스코프 보강.
+- 공룡 달리기(`public/assets/dino/`) 스프라이트 7종을 WebP로 전환하고 `DinoGame.jsx` 경로를 갱신해 용량을 절감했으며, `vite.config.js`에 `changelog/*.json` Workbox 캐싱(`StaleWhileRevalidate`)을 추가했어요.
+- `src/` 전반의 ESLint 경고를 928건에서 100건 미만으로 줄이고 CI 상한(`.github/workflows/ci.yml`)을 `--max-warnings=100`으로 상향했어요.
+- `src/index.css`를 `tokens.css`·`portal.css`·`modals.css`로, `firebaseSignaling.js`의 방 목록 인덱스 로직을 `signalingRoomIndex.js`로 모듈화했어요.
+- 멀티플레이 안정성 고도화를 위해 전용 TURN 서버 구성 가이드(`.env.example`, `docs/TURN_SERVER_GUIDE.md`)와 진단 유틸(`getTurnDiagnostics`), 지수 백오프 재연결 스케줄러(`createReconnectScheduler`), 결정적 호스트 선출·승계(`electNextHost`, `claimHostRole`)를 도입하고 단위·스모크 테스트를 확충했어요.
+- 구현 계획 문서: `docs/plans/2026-12-20-bugfix-lint-modularize-multiplayer-resilience.md`
+
 ## 2026-12-19 (v1.61.0)
 - `p2p_room_index` 방 목록에 실시간 게스트/관전자 인원 수 동기화(`updateRoomCounts`)를 추가해 5종 멀티플레이 방 브라우저가 정확한 인원 수를 표시해요.
 - 명예의 전당에 30초 메모리 TTL 캐시, 변경 시 자동 무효화, 수동 새로고침 버튼을 도입하고, 기존 8초 주기 폴링을 30초 스마트 갱신으로 완화해 트래픽을 줄였어요.

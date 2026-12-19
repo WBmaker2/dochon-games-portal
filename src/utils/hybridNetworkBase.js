@@ -70,6 +70,90 @@ export function hasCustomTurnConfig(env = import.meta.env) {
   return Boolean(String(env?.VITE_TURN_URL || '').trim());
 }
 
+export function getTurnDiagnostics(env = import.meta.env) {
+  const url = String(env?.VITE_TURN_URL || '').trim();
+  const hasCredentials = Boolean(
+    String(env?.VITE_TURN_USERNAME || '').trim() &&
+    String(env?.VITE_TURN_CREDENTIAL || '').trim()
+  );
+  if (!url) {
+    return {
+      configured: false,
+      mode: 'public-fallback',
+      hasCredentials: false,
+      usesTls: false
+    };
+  }
+  return {
+    configured: true,
+    mode: 'custom-turn',
+    hasCredentials,
+    usesTls: /^turns:/i.test(url)
+  };
+}
+
+/**
+ * Exponential backoff reconnect scheduler for transient classroom Wi-Fi drops.
+ */
+export function createReconnectScheduler({
+  maxAttempts = 4,
+  baseDelayMs = 1000,
+  maxDelayMs = 15000
+} = {}) {
+  let attempt = 0;
+  let timerId = null;
+
+  return {
+    getAttempts: () => attempt,
+    reset: () => {
+      attempt = 0;
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    },
+    cancel: () => {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    },
+    schedule: (onRetry, onExhausted) => {
+      if (attempt >= maxAttempts) {
+        if (typeof onExhausted === 'function') onExhausted(attempt);
+        return false;
+      }
+      const delay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt));
+      attempt += 1;
+      const currentAttempt = attempt;
+      if (timerId !== null) clearTimeout(timerId);
+      timerId = setTimeout(() => {
+        timerId = null;
+        if (typeof onRetry === 'function') onRetry(currentAttempt, delay);
+      }, delay);
+      return true;
+    }
+  };
+}
+
+/**
+ * Deterministic host migration election: picks the earliest non-spectator remaining guest.
+ */
+export function electNextHost(players = [], departedHostId = 'host') {
+  if (!Array.isArray(players) || players.length === 0) return null;
+  const candidates = players.filter(
+    (p) => p && p.id && p.id !== departedHostId && !p.isHost && !p.spectator
+  );
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => {
+    const tA = Number(a.joinedAt || a.createdAt || 0);
+    const tB = Number(b.joinedAt || b.createdAt || 0);
+    if (tA !== tB) return tA - tB;
+    return String(a.id).localeCompare(String(b.id));
+  });
+  return candidates[0];
+}
+
 export const ICE_SERVERS = buildIceServers();
 
 export const P2P_HANDSHAKE_TIMEOUT_MS = 4000;

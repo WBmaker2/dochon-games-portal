@@ -177,7 +177,7 @@ export class PirateCoinNetworkManager {
     this.signaling.listenForGuestCandidates(roomCode, guestId, (cand) => {
       try {
         pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
-      } catch (e) {}
+      } catch { /* ignore */ }
     });
 
     try {
@@ -282,7 +282,7 @@ export class PirateCoinNetworkManager {
       try {
         const msg = JSON.parse(event.data);
         this._handleHostReceiveData(guestId, msg);
-      } catch (err) {}
+      } catch { /* ignore */ }
     };
 
     dc.onclose = () => {
@@ -308,8 +308,8 @@ export class PirateCoinNetworkManager {
   _removeGuest(peerId) {
     if (this.connections.has(peerId)) {
       const conn = this.connections.get(peerId);
-      try { conn.dc?.close(); } catch (e) {}
-      try { conn.pc?.close(); } catch (e) {}
+      try { conn.dc?.close(); } catch { /* ignore */ }
+      try { conn.pc?.close(); } catch { /* ignore */ }
       if (conn.isRelay) {
         this.signaling.cleanupRelay(this.roomCode, peerId);
       }
@@ -328,7 +328,8 @@ export class PirateCoinNetworkManager {
 
   // --- Guest: Join Room (Tier 1 WebRTC P2P -> Tier 2 Firebase Relay Fallback) ---
   joinGuestRoom(numericCode, guestName, shipClass = 'cutter') {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
+      (async () => {
       this.destroy();
       this.isHost = false;
       this.myName = (guestName || '선원').trim();
@@ -382,7 +383,7 @@ export class PirateCoinNetworkManager {
             this.hostConnection.pc?.close();
             this.hostConnection = null;
           }
-        } catch (e) {}
+        } catch { /* ignore */ }
 
         try {
           // 1. Listen for 1-to-many Broadcasts from Host (Snapshots, Events, Lobby)
@@ -469,7 +470,7 @@ export class PirateCoinNetworkManager {
           try {
             const msg = JSON.parse(event.data);
             this._handleGuestReceivedData(msg);
-          } catch (err) {}
+          } catch { /* ignore */ }
         };
 
         dc.onclose = () => {
@@ -505,19 +506,20 @@ export class PirateCoinNetworkManager {
               await pc.setRemoteDescription(new RTCSessionDescription(answer));
               this.emitStatus('방장 응답 수신! P2P 연결 수립 중...');
             }
-          } catch (e) {}
+          } catch { /* ignore */ }
         });
 
         this.signaling.listenForHostCandidates(cleanCode, guestId, (cand) => {
           try {
             pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
-          } catch (e) {}
+          } catch { /* ignore */ }
         });
       } catch (err) {
         this.emitStatus(`입장 실패: ${err.message}`);
         if (this.onError) this.onError(err);
         settle('reject', err);
       }
+      })().catch(reject);
     });
   }
 
@@ -549,7 +551,7 @@ export class PirateCoinNetworkManager {
     // 1. Direct P2P
     this.connections.forEach(({ dc, isRelay }) => {
       if (!isRelay && dc && dc.readyState === 'open') {
-        try { dc.send(packet); } catch (e) {}
+        try { dc.send(packet); } catch { /* ignore */ }
       }
     });
 
@@ -578,7 +580,7 @@ export class PirateCoinNetworkManager {
     // 1. Direct P2P
     this.connections.forEach(({ dc, isRelay }) => {
       if (!isRelay && dc && dc.readyState === 'open') {
-        try { dc.send(packet); } catch (e) {}
+        try { dc.send(packet); } catch { /* ignore */ }
       }
     });
 
@@ -602,7 +604,7 @@ export class PirateCoinNetworkManager {
     // 1. Direct P2P (Full rate, e.g. 30Hz)
     this.connections.forEach(({ dc, isRelay }) => {
       if (!isRelay && dc && dc.readyState === 'open') {
-        try { dc.send(packet); } catch (e) {}
+        try { dc.send(packet); } catch { /* ignore */ }
       }
     });
 
@@ -630,7 +632,7 @@ export class PirateCoinNetworkManager {
     // 1. Direct P2P
     this.connections.forEach(({ dc, isRelay }) => {
       if (!isRelay && dc && dc.readyState === 'open') {
-        try { dc.send(packet); } catch (e) {}
+        try { dc.send(packet); } catch { /* ignore */ }
       }
     });
 
@@ -655,7 +657,7 @@ export class PirateCoinNetworkManager {
             type: 'client_input',
             inputs
           }));
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     } else if (this.connectionMode === 'relay') {
       // Firebase Relay Mode (Throttled to 10Hz/100ms)
@@ -688,8 +690,8 @@ export class PirateCoinNetworkManager {
     this.signaling.cleanup();
 
     this.connections.forEach(({ pc, dc, guestId, isRelay }) => {
-      try { if (dc) dc.close(); } catch (e) {}
-      try { if (pc) pc.close(); } catch (e) {}
+      try { if (dc) dc.close(); } catch { /* ignore */ }
+      try { if (pc) pc.close(); } catch { /* ignore */ }
       if (isRelay && this.roomCode && guestId) {
         this.signaling.cleanupRelay(this.roomCode, guestId);
       }
@@ -697,8 +699,8 @@ export class PirateCoinNetworkManager {
     this.connections.clear();
 
     if (this.hostConnection) {
-      try { if (this.hostConnection.dc) this.hostConnection.dc.close(); } catch (e) {}
-      try { if (this.hostConnection.pc) this.hostConnection.pc.close(); } catch (e) {}
+      try { if (this.hostConnection.dc) this.hostConnection.dc.close(); } catch { /* ignore */ }
+      try { if (this.hostConnection.pc) this.hostConnection.pc.close(); } catch { /* ignore */ }
       this.hostConnection = null;
     }
 

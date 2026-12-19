@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Play, Gamepad2, Award, Sparkles, BookOpen, Layers, Edit3, Trophy, ChevronRight } from 'lucide-react';
+import { X, Play, Gamepad2, Award, BookOpen, Edit3, Trophy } from 'lucide-react';
 
 export default function JerryHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

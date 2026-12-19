@@ -7,7 +7,6 @@ import {
   PAN_RADIUS,
   PLAYER_CLASSES,
   STAGE_CONFIGS,
-  ITEM_TYPES,
   GRAZE_DISTANCE,
   GRAZE_SCORE,
   getPopcornAsset
@@ -15,8 +14,6 @@ import {
 import {
   soundManager,
   Particle,
-  Bullet,
-  GameItem,
   createRingPattern,
   createSpiralPattern,
   createAimedSpread,
@@ -33,16 +30,11 @@ import {
   VolumeX,
   HelpCircle,
   RotateCcw,
-  Shield,
   Heart,
   Zap,
   Sparkles,
   Trophy,
-  Flame,
-  Award,
-  Crown,
   Play,
-  Pause,
   Send,
   User,
   CheckCircle2
@@ -78,7 +70,7 @@ export default function PopcornGame({ onScoreSubmitted }) {
   const [bossInfo, setBossInfo] = useState({ active: false, name: '', hp: 100, maxHp: 100 });
 
   // Leaderboard Submission
-  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'popcorn', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'popcorn', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Refs for Game Loop & Physics
   const canvasRef = useRef(null);

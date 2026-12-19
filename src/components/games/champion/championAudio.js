@@ -51,7 +51,7 @@ class ChampionSoundManager {
 
       osc.start(now);
       osc.stop(now + duration);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Step / Footstep
@@ -86,7 +86,7 @@ class ChampionSoundManager {
       gain.connect(this.ctx.destination);
       osc.start(now);
       osc.stop(now + 0.4);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Ping Pong Hit & Smash

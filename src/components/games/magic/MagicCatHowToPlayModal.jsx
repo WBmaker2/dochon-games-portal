@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Wand2, Zap, Heart, Shield, Trophy, Flame } from 'lucide-react';
+import { X, Sparkles, Wand2, Zap, Heart, Trophy } from 'lucide-react';
 import { SYMBOLS } from './magicConstants';
 
 export default function MagicCatHowToPlayModal({ isOpen, onClose }) {

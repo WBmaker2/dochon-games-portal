@@ -180,7 +180,7 @@ export class SnowballNetworkManager {
       isRemoteDescSet = true;
 
       for (const cand of candidateQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
       }
 
       const answer = await pc.createAnswer();
@@ -197,7 +197,7 @@ export class SnowballNetworkManager {
       });
     } catch (err) {
       console.warn('[Host Handshake Warning]', err);
-      try { pc.close(); } catch (e) {}
+      try { pc.close(); } catch { /* ignore */ }
     }
   }
 
@@ -228,7 +228,7 @@ export class SnowballNetworkManager {
             slotIndex: newPlayer.slotIndex
           })
         );
-      } catch (e) {}
+      } catch { /* ignore */ }
 
       this.signaling.cleanupGuestSignaling(this.roomCode, guestId);
 
@@ -317,8 +317,8 @@ export class SnowballNetworkManager {
   handlePeerLeave(peerId) {
     const connObj = this.connections.get(peerId);
     if (connObj) {
-      try { connObj.dc?.close(); } catch (e) {}
-      try { connObj.pc?.close(); } catch (e) {}
+      try { connObj.dc?.close(); } catch { /* ignore */ }
+      try { connObj.pc?.close(); } catch { /* ignore */ }
       if (connObj.isRelay) {
         this.signaling.cleanupRelay(this.roomCode, peerId);
       }
@@ -350,7 +350,8 @@ export class SnowballNetworkManager {
 
   // --- GUEST: Join Room (Tier 1 WebRTC P2P -> Automatic Tier 2 Firebase Relay Fallback) ---
   joinRoom(numericCode, playerName, skinId = 'snowman', options = {}) {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
+      (async () => {
       this.disconnect();
 
       const cleanCode = SnowballNetworkManager.cleanCode(numericCode);
@@ -405,7 +406,7 @@ export class SnowballNetworkManager {
             this.hostConnection.pc?.close();
             this.hostConnection = null;
           }
-        } catch (e) {}
+        } catch { /* ignore */ }
 
         try {
           // 1. Listen for 1-to-many Broadcasts from Host (Snapshots, Events, Lobby)
@@ -555,7 +556,7 @@ export class SnowballNetworkManager {
               isRemoteDescSet = true;
 
               for (const cand of candidateQueue) {
-                try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+                try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
               }
             }
           } catch (err) {
@@ -577,6 +578,7 @@ export class SnowballNetworkManager {
         console.warn('[P2P Init Error]', err);
         fallbackToRelayMode('P2P 초기화 오류');
       }
+      })().catch(reject);
     });
   }
 
@@ -642,7 +644,7 @@ export class SnowballNetworkManager {
       if (this.hostConnection.dc.readyState === 'open') {
         try {
           this.hostConnection.dc.send(JSON.stringify(payload));
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
       return;
     }
@@ -667,7 +669,7 @@ export class SnowballNetworkManager {
     } else if (this.connectionMode === 'p2p' && this.hostConnection && this.hostConnection.dc?.readyState === 'open') {
       try {
         this.hostConnection.dc.send(JSON.stringify({ type: 'CHANGE_SKIN', skinId }));
-      } catch (e) {}
+      } catch { /* ignore */ }
     } else if (this.connectionMode === 'relay' && this.roomCode && this.myPeerId) {
       this.signaling.sendRelayGuestMessage(this.roomCode, this.myPeerId, { type: 'CHANGE_SKIN', skinId });
     }
@@ -682,7 +684,7 @@ export class SnowballNetworkManager {
       if (!isRelay && dc && dc.readyState === 'open') {
         try {
           dc.send(msg);
-        } catch (e) {}
+        } catch { /* ignore */ }
       }
     });
 
@@ -708,8 +710,8 @@ export class SnowballNetworkManager {
     try {
       // Close all Host connections
       this.connections.forEach(({ dc, pc, isRelay }, peerId) => {
-        try { dc?.close(); } catch (e) {}
-        try { pc?.close(); } catch (e) {}
+        try { dc?.close(); } catch { /* ignore */ }
+        try { pc?.close(); } catch { /* ignore */ }
         if (isRelay && this.roomCode) {
           this.signaling.cleanupRelay(this.roomCode, peerId);
         }
@@ -718,8 +720,8 @@ export class SnowballNetworkManager {
 
       // Close Guest connection
       if (this.hostConnection) {
-        try { this.hostConnection.dc?.close(); } catch (e) {}
-        try { this.hostConnection.pc?.close(); } catch (e) {}
+        try { this.hostConnection.dc?.close(); } catch { /* ignore */ }
+        try { this.hostConnection.pc?.close(); } catch { /* ignore */ }
         this.hostConnection = null;
       }
 

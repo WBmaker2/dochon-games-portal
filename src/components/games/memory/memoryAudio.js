@@ -78,7 +78,7 @@ class MemoryAudioEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.08);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Card Match Success (Bright sweet bell arpeggio)
@@ -109,7 +109,7 @@ class MemoryAudioEngine {
 
             osc.start();
             osc.stop(this.ctx.currentTime + 0.35);
-          } catch (e) {}
+          } catch { /* ignore */ }
         }
       }, idx * 60);
     });
@@ -137,7 +137,7 @@ class MemoryAudioEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.2);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Simon Says Sound (Clear bell-like pure tone)
@@ -162,7 +162,7 @@ class MemoryAudioEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + duration);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Simon Level Up / Round Clear

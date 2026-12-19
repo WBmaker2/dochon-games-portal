@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Trophy, Lightbulb, Shield, Flag, MousePointer, HelpCircle, CheckCircle, Zap } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export default function MinesweeperHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

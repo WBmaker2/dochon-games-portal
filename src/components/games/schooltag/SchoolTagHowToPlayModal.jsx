@@ -2,7 +2,7 @@
 // Rules, Mechanics & Keyboard/Touch Control Guide
 
 import React from 'react';
-import { X, Key, ShieldAlert, Footprints, HeartPulse, Eye, DoorOpen } from 'lucide-react';
+import { X, Key, ShieldAlert, DoorOpen } from 'lucide-react';
 
 export default function SchoolTagHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

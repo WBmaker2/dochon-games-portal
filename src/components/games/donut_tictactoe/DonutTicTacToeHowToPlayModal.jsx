@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Sparkles, HelpCircle, Flame, RefreshCw, Star, Heart } from 'lucide-react';
+import { X, Sparkles } from 'lucide-react';
 import { ASSETS } from './donutTicTacToeConstants';
 
 export default function DonutTicTacToeHowToPlayModal({ isOpen, onClose }) {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { FRUITS } from './fruitMergeConstants';
-import { X, Sparkles, HelpCircle, Trophy, Lightbulb, Zap, ArrowRight, ShieldCheck } from 'lucide-react';
+import { X, Sparkles, Trophy, Lightbulb, Zap, ShieldCheck } from 'lucide-react';
 
 export default function FruitMergeHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

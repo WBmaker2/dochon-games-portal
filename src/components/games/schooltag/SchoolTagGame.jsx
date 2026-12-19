@@ -12,8 +12,7 @@ import { schoolTagAudio } from './schoolTagAudio';
 import {
   createSchoolMap,
   pickRandomKeyLocations,
-  TILE_TYPES,
-  ROOM_LABELS,
+  ROOM_LABELS
 } from './schoolTagMap';
 import {
   computeFlashlightPolygon,
@@ -34,17 +33,12 @@ import {
   VolumeX,
   HelpCircle,
   Play,
-  Users,
   RotateCcw,
-  Key,
-  ShieldAlert,
-  Trophy,
   ArrowUp,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  Sparkles,
-  Zap,
+  Zap
 } from 'lucide-react';
 import './schooltag.css';
 
@@ -80,9 +74,7 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
   // Results & Score
   const [finalScore, setFinalScore] = useState(0);
   const [gameResult, setGameResult] = useState(null); // 'ESCAPE_SUCCESS', 'CAUGHT', 'TIME_OVER'
-  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'schooltag', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
-  const [isSubmittingScore, setIsSubmittingScore] = useState(false);
-  const [isScoreSubmitted, setIsScoreSubmitted] = useState(false);
+  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted: isScoreSubmitted, setIsSubmitted: setIsScoreSubmitted, isSubmitting: isSubmittingScore, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'schooltag', score: finalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // P2P Multi Room States
   const [roomCodeInput, setRoomCodeInput] = useState(() => readRoomInviteCode());
@@ -185,7 +177,7 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
       }
     };
 
-    networkRef.current.onPlayerAction = (senderPeerId, payload) => {
+    networkRef.current.onPlayerAction = (_senderPeerId, _payload) => {
       // Remote client interactions handled by host
     };
 
@@ -200,7 +192,7 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
       }
     };
 
-    networkRef.current.onKeyEvent = (keyData) => {
+    networkRef.current.onKeyEvent = (_keyData) => {
       schoolTagAudio.playKeyCollect();
       setCollectedKeysCount((prev) => prev + 1);
     };

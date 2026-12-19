@@ -329,7 +329,7 @@ class ColorTileAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.04);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Pleasant Match Chime (Ascending with combo)
@@ -372,7 +372,7 @@ class ColorTileAudioEngine {
         osc.start(startTime);
         osc.stop(startTime + duration);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Miss / Penalty sound (Gentle thud)
@@ -398,7 +398,7 @@ class ColorTileAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Sparkle / Hint Sound
@@ -426,7 +426,7 @@ class ColorTileAudioEngine {
         osc.start(startTime);
         osc.stop(startTime + 0.2);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Shuffle Whoosh Sound
@@ -455,7 +455,7 @@ class ColorTileAudioEngine {
         osc.start(startTime);
         osc.stop(startTime + 0.08);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // Game Over Sound
@@ -483,7 +483,7 @@ class ColorTileAudioEngine {
         osc.start(startTime);
         osc.stop(startTime + 0.25);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // All Cleared Victory Sound
@@ -524,7 +524,7 @@ class ColorTileAudioEngine {
 
         cumulativeTime += d * 0.85;
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

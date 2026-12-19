@@ -1,6 +1,6 @@
 import React from 'react';
 import { PLATFORM_TYPES, ITEM_TYPES, MONSTER_TYPES } from './skyJumperConstants';
-import { X, HelpCircle, ArrowLeftRight, Crosshair, Zap, Shield, Sparkles, Orbit } from 'lucide-react';
+import { X, HelpCircle } from 'lucide-react';
 
 export default function SkyJumperHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

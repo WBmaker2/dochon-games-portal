@@ -40,7 +40,7 @@ export default function MagicCatGame({ onScoreSubmitted }) {
   const [stageAnnouncement, setStageAnnouncement] = useState(null);
 
   // Leaderboard submission states
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'magic', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'magic', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   const isDrawingRef = useRef(false);
   const strokePointsRef = useRef([]);

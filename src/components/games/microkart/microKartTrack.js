@@ -2,7 +2,7 @@
 // 3 Unique Circuits: 1) Classroom Wood Desk, 2) Science Lab Bench, 3) Art Room Neon Sketchbook
 // Optimized 0-Cost 2D Canvas Procedural Rendering for Chromebooks (30FPS)
 
-import { WORLD_WIDTH, WORLD_HEIGHT } from './microKartConstants.js';
+
 
 export const TRACK_CONFIGS = {
   1: {

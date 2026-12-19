@@ -1,7 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  Trophy, RotateCcw, Volume2, VolumeX, HelpCircle, Sparkles, 
-  Brain, Music, Layers, Zap, Clock, Award, CheckCircle2, AlertCircle, Play, ChevronRight 
+import {
+  Trophy,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+  Sparkles,
+  Layers,
+  Zap,
+  Clock,
+  Award,
+  CheckCircle2,
+  Play
 } from 'lucide-react';
 import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
@@ -35,7 +45,7 @@ export default function MemoryGame({ onScoreSubmitted }) {
 
   // Common Score & Leaderboard Submission
   const [score, setScore] = useState(0);
-  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'memory', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { isSubmitted: submitSuccess, setIsSubmitted: setSubmitSuccess, playerName, setPlayerName, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'memory', score: score, onSubmitted: onScoreSubmitted, variant: 'silent' });
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [comboText, setComboText] = useState('');
@@ -198,7 +208,7 @@ export default function MemoryGame({ onScoreSubmitted }) {
     }
   };
 
-  const handleCardMatchWin = (finalCombo) => {
+  const handleCardMatchWin = (_finalCombo) => {
     clearInterval(timerRef.current);
     const diff = CARD_DIFFICULTIES[selectedDifficulty];
     const timeBonus = timeLeft * diff.timeBonusMultiplier;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, X, Compass, Key, Sparkles, Trophy, Zap, ShieldCheck } from 'lucide-react';
+import { X, Trophy } from 'lucide-react';
 
 export default function RoswellHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

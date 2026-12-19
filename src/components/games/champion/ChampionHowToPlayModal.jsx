@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Swords, Zap, Shield, Sparkles, Flag, ArrowRight, Heart } from 'lucide-react';
+import { X, Trophy, Swords, Zap, Sparkles, Flag, ArrowRight } from 'lucide-react';
 import { SPORTS, TEAMS } from './championConstants';
 
 export default function ChampionHowToPlayModal({ isOpen, onClose }) {

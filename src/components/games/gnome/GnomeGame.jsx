@@ -4,8 +4,7 @@ import {
   CANVAS_HEIGHT,
   GROUND_Y,
   PHYSICS_CONFIG,
-  GNOME_CHARACTERS,
-  TERRAIN_ITEM_TYPES
+  GNOME_CHARACTERS
 } from './gnomeConstants';
 import {
   createTransparentSprite,
@@ -27,7 +26,6 @@ import {
   RotateCcw,
   Trophy,
   Sparkles,
-  Zap,
   Send,
   CheckCircle2,
   Users
@@ -124,7 +122,7 @@ export default function GnomeGame({ onScoreSubmitted }) {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
 
   // Leaderboard Form State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'gnome', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'gnome', score: totalScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Trigger temporary toast
   const showToast = (message) => {

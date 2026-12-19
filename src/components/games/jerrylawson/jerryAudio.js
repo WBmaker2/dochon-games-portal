@@ -50,7 +50,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 2. Super Spring Bounce (Boing Sound)
@@ -76,7 +76,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.22);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 3. ROM Chip / Coin Chime (Two-Tone Arpeggio)
@@ -102,7 +102,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.25);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 4. Bug Stomp (Crisp Punch & Noise)
@@ -128,7 +128,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.12);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 5. Player Hurt / Hazard Hit (Sawtooth Buzz)
@@ -154,7 +154,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.25);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 6. Level Complete Fanfare (8-Bit Victory Arpeggio)
@@ -184,7 +184,7 @@ class JerryAudioEngine {
         osc.start(now + i * 0.08);
         osc.stop(now + i * 0.08 + duration);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 7. Game Over Melody (Descending Chiptune)
@@ -213,7 +213,7 @@ class JerryAudioEngine {
         osc.start(now + i * 0.12);
         osc.stop(now + i * 0.12 + 0.2);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 8. Editor Tile Place / Delete
@@ -239,7 +239,7 @@ class JerryAudioEngine {
 
       osc.start(now);
       osc.stop(now + 0.04);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 9. Retro 8-Bit BGM Loop
@@ -276,7 +276,7 @@ class JerryAudioEngine {
 
         osc.start(now);
         osc.stop(now + 0.17);
-      } catch (e) {}
+      } catch { /* ignore */ }
     }, 180);
   }
 

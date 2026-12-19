@@ -15,20 +15,12 @@ import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import {
-  Trophy,
   Volume2,
   VolumeX,
   RotateCcw,
   Play,
   HelpCircle,
-  Award,
-  Flame,
-  Zap,
-  Send,
-  Sparkles,
-  ChevronRight,
-  Flag,
-  Target
+  Send
 } from 'lucide-react';
 import './olympics.css';
 
@@ -59,7 +51,7 @@ export default function OlympicsGame({ onScoreSubmitted }) {
   });
 
   // Leaderboard Form States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'olympics', score: scores.total, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'olympics', score: scores.total, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // In-Game Live HUD Stats
   const [liveEventScore, setLiveEventScore] = useState(0);

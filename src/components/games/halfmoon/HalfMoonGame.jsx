@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  LUNAR_PHASES,
-  SPECIAL_CARDS,
   GAME_STATES,
   STAGES,
   SCORING_RULES
@@ -29,15 +27,10 @@ import {
   RotateCcw,
   Play,
   HelpCircle,
-  Award,
   Sparkles,
   Send,
   Moon,
-  Bot,
-  Zap,
-  ChevronRight,
-  ShieldAlert,
-  Star
+  ChevronRight
 } from 'lucide-react';
 import './halfmoon.css';
 
@@ -74,7 +67,7 @@ export default function HalfMoonGame({ onScoreSubmitted }) {
   const [lastMoveSlot, setLastMoveSlot] = useState(null);
 
   // Leaderboard Registration States
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'halfmoon', score: totalGameScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, handleScoreSubmit } = useScoreSubmit({ gameKey: 'halfmoon', score: totalGameScore, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   const currentStageConfig = STAGES[currentStageIndex] || STAGES[0];
 

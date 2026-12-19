@@ -18,9 +18,9 @@ import {
   ITEM_CONFIGS,
   DIFFICULTY_PRESETS
 } from './microKartConstants';
-import { renderTrack, getTrackConfig } from './microKartTrack';
+import { renderTrack } from './microKartTrack';
 import MicroKartHowToPlayModal from './MicroKartHowToPlayModal';
-import { haptics } from '../../../utils/haptics';
+
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
@@ -28,10 +28,23 @@ import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar
 import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
-  Trophy, Volume2, VolumeX, HelpCircle,
-  Sparkles, Play, Users, Globe, Copy, Check, LogOut,
-  Send, User, Award, ShieldAlert, Zap, Flag, ArrowUp, ArrowDown,
-  ArrowLeft, ArrowRight
+  Trophy,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+  Play,
+  Users,
+  Copy,
+  Check,
+  LogOut,
+  User,
+  Award,
+  Zap,
+  Flag,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight
 } from 'lucide-react';
 import './microkart.css';
 
@@ -103,9 +116,7 @@ export default function MicroKartGame({ onScoreSubmitted }) {
 
   // Results & Leaderboard Submission State
   const [gameResult, setGameResult] = useState(null);
-  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'microkart', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
-  const [isSubmittingScore, setIsSubmittingScore] = useState(false);
-  const [isScoreSubmitted, setIsScoreSubmitted] = useState(false);
+  const { playerName: playerNameInput, setPlayerName: setPlayerNameInput, isSubmitted: isScoreSubmitted, setIsSubmitted: setIsScoreSubmitted, isSubmitting: isSubmittingScore, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'microkart', score: gameResult?.totalScore || 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Keyboard Input State Tracking
   const keyStateRef = useRef({
@@ -327,7 +338,7 @@ export default function MicroKartGame({ onScoreSubmitted }) {
       const code = await microKartNet.createRoom(p2pCode, p2pName || '호스트', selectedSkin);
       setP2pIsHost(true);
       setP2pCode(code);
-    } catch (e) {
+    } catch {
       setP2pConnecting(false);
     }
   };
@@ -343,7 +354,7 @@ export default function MicroKartGame({ onScoreSubmitted }) {
     try {
       await microKartNet.joinRoom(joinCodeInput, p2pName || '게스트', selectedSkin);
       setP2pIsHost(false);
-    } catch (e) {
+    } catch {
       setP2pConnecting(false);
     }
   };

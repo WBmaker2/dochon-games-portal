@@ -85,7 +85,7 @@ class SkyJumperAudio {
         osc.start(t);
         osc.stop(t + 0.14);
       }
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 1. Normal Jump Sound
@@ -111,7 +111,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.15);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 2. Spring Jump Sound
@@ -137,7 +137,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.25);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 3. Trampoline Jump Sound
@@ -171,7 +171,7 @@ class SkyJumperAudio {
       osc2.start(t);
       osc1.stop(t + 0.33);
       osc2.stop(t + 0.33);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 4. Shoot Sound
@@ -197,7 +197,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.1);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 5. Monster Hit / Defeat Sound
@@ -223,7 +223,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.22);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 6. Broken Platform Crack Sound
@@ -249,7 +249,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.15);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 7. Item / Star Pick Up Chime
@@ -279,7 +279,7 @@ class SkyJumperAudio {
         osc.start(noteTime);
         osc.stop(noteTime + 0.14);
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 8. Shield Protect Sound
@@ -305,7 +305,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.28);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 9. Rocket Thruster Continuous Sound
@@ -327,7 +327,7 @@ class SkyJumperAudio {
 
       osc.start();
       this.activeRocketNode = { osc, gain };
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   stopRocketSound() {
@@ -335,7 +335,7 @@ class SkyJumperAudio {
       try {
         this.activeRocketNode.osc.stop();
         this.activeRocketNode.osc.disconnect();
-      } catch (e) {}
+      } catch { /* ignore */ }
       this.activeRocketNode = null;
     }
   }
@@ -359,7 +359,7 @@ class SkyJumperAudio {
 
       osc.start();
       this.activePropellerNode = { osc, gain };
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   stopPropellerSound() {
@@ -367,7 +367,7 @@ class SkyJumperAudio {
       try {
         this.activePropellerNode.osc.stop();
         this.activePropellerNode.osc.disconnect();
-      } catch (e) {}
+      } catch { /* ignore */ }
       this.activePropellerNode = null;
     }
   }
@@ -406,7 +406,7 @@ class SkyJumperAudio {
 
         start += d * 0.9;
       });
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 
   // 12. Fall & Game Over
@@ -434,7 +434,7 @@ class SkyJumperAudio {
 
       osc.start(t);
       osc.stop(t + 0.6);
-    } catch (e) {}
+    } catch { /* ignore */ }
   }
 }
 

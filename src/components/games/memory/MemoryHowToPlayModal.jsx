@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trophy, Sparkles, Brain, Music, Layers, Zap, Clock } from 'lucide-react';
+import { X, Trophy, Brain, Music, Layers } from 'lucide-react';
 
 export default function MemoryHowToPlayModal({ isOpen, onClose }) {
   if (!isOpen) return null;

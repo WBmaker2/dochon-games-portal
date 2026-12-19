@@ -12,9 +12,22 @@ import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar
 import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
-  Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
-  Sparkles, Flame, Zap, Award, CheckCircle2, User, Send, Play,
-  Users, Globe, Copy, Check, LogOut, Dices, Shield, ArrowRightLeft
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  HelpCircle,
+  Sparkles,
+  Flame,
+  Award,
+  CheckCircle2,
+  Play,
+  Users,
+  Globe,
+  Copy,
+  Check,
+  LogOut,
+  Dices,
+  ArrowRightLeft
 } from 'lucide-react';
 import './ghoulduel.css';
 
@@ -66,7 +79,7 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
   const [gameResult, setGameResult] = useState(null);
 
   // Leaderboard Form State
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'ghoulduel', score: gameResult ? gameResult.playerScore : 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, handleScoreSubmit: handleSubmitScore } = useScoreSubmit({ gameKey: 'ghoulduel', score: gameResult ? gameResult.playerScore : 0, onSubmitted: onScoreSubmitted, variant: 'silent' });
 
   // Touch Virtual Joystick State
   const joystickRef = useRef(null);

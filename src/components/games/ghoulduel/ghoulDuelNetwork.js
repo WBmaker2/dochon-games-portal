@@ -154,7 +154,7 @@ export class GhoulDuelNetworkManager {
       isRemoteDescSet = true;
 
       for (const cand of candidateQueue) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
       }
 
       const answer = await pc.createAnswer();
@@ -211,7 +211,7 @@ export class GhoulDuelNetworkManager {
             mode: 'p2p'
           })
         );
-      } catch (e) {}
+      } catch { /* ignore */ }
 
       // Clean up signaling node
       this.signaling.cleanupGuestSignaling(this.roomCode, guestId);
@@ -224,7 +224,7 @@ export class GhoulDuelNetworkManager {
       try {
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         this.handleHostReceiveData(guestId, data);
-      } catch (err) {}
+      } catch { /* ignore */ }
     };
 
     dc.onclose = () => this.handlePeerLeave(guestId);
@@ -303,8 +303,8 @@ export class GhoulDuelNetworkManager {
     const connObj = this.connections.get(peerId);
     if (connObj) {
       if (connObj.mode === 'p2p') {
-        try { connObj.dc?.close(); } catch (e) {}
-        try { connObj.pc?.close(); } catch (e) {}
+        try { connObj.dc?.close(); } catch { /* ignore */ }
+        try { connObj.pc?.close(); } catch { /* ignore */ }
       } else if (connObj.mode === 'relay') {
         this.signaling.cleanupRelay(this.roomCode, peerId);
       }
@@ -323,7 +323,8 @@ export class GhoulDuelNetworkManager {
 
   // --- GUEST: Join Room (With Automatic 3.8s Relay Fallback) ---
   joinRoom(numericCode, playerName, team = 'green') {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
+      (async () => {
       this.disconnect();
 
       const cleanCode = GhoulDuelNetworkManager.sanitizeCode(numericCode);
@@ -397,7 +398,7 @@ export class GhoulDuelNetworkManager {
             team: this.myTeam,
             id: guestId
           });
-        } catch (e) {}
+        } catch { /* ignore */ }
       };
 
       // Automatically switch to Relay Fallback if P2P takes longer than 3.8s
@@ -458,7 +459,7 @@ export class GhoulDuelNetworkManager {
             }
 
             this.handleGuestReceiveData(data);
-          } catch (err) {}
+          } catch { /* ignore */ }
         };
 
         dc.onclose = () => {
@@ -487,9 +488,9 @@ export class GhoulDuelNetworkManager {
             await pc.setRemoteDescription(new RTCSessionDescription(answer));
             isRemoteDescSet = true;
             for (const cand of candidateQueue) {
-              try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+              try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { /* ignore */ }
             }
-          } catch (err) {}
+          } catch { /* ignore */ }
         });
 
         // 5. Listen for Host ICE Candidates
@@ -504,6 +505,7 @@ export class GhoulDuelNetworkManager {
           triggerRelayFallback();
         }
       }
+      })().catch(reject);
     });
   }
 
@@ -532,7 +534,7 @@ export class GhoulDuelNetworkManager {
       // 60Hz Full P2P transmission
       try {
         this.hostConnection.dc.send(JSON.stringify({ type: 'INPUT', ...data }));
-      } catch (e) {}
+      } catch { /* ignore */ }
     } else if (this.connectionMode === 'relay') {
       // 10Hz Throttled Relay transmission (Conserves free quota: < 100KB per match)
       const now = Date.now();
@@ -558,7 +560,7 @@ export class GhoulDuelNetworkManager {
     } else if (this.connectionMode === 'p2p' && this.hostConnection?.dc?.readyState === 'open') {
       try {
         this.hostConnection.dc.send(JSON.stringify({ type: 'TOGGLE_TEAM' }));
-      } catch (e) {}
+      } catch { /* ignore */ }
     } else if (this.connectionMode === 'relay') {
       this.signaling.sendRelayGuestMessage(this.roomCode, this.myPeerId, { type: 'TOGGLE_TEAM' });
     }
@@ -572,7 +574,7 @@ export class GhoulDuelNetworkManager {
 
     this.connections.forEach((conn, guestId) => {
       if (conn.mode === 'p2p' && conn.dc?.readyState === 'open') {
-        try { conn.dc.send(jsonStr); } catch (e) {}
+        try { conn.dc.send(jsonStr); } catch { /* ignore */ }
       } else if (conn.mode === 'relay') {
         this.signaling.sendRelayHostMessage(this.roomCode, guestId, packet);
       }
@@ -597,7 +599,7 @@ export class GhoulDuelNetworkManager {
 
     this.connections.forEach((conn, guestId) => {
       if (conn.mode === 'p2p' && conn.dc?.readyState === 'open') {
-        try { conn.dc.send(jsonStr); } catch (e) {}
+        try { conn.dc.send(jsonStr); } catch { /* ignore */ }
       } else if (conn.mode === 'relay') {
         this.signaling.sendRelayHostMessage(this.roomCode, guestId, packet);
       }
@@ -615,7 +617,7 @@ export class GhoulDuelNetworkManager {
     this.connections.forEach((conn, guestId) => {
       if (conn.mode === 'p2p' && conn.dc?.readyState === 'open') {
         // High fidelity 60Hz via WebRTC DataChannel (0 cost, 0ms)
-        try { conn.dc.send(p2pPacket); } catch (e) {}
+        try { conn.dc.send(p2pPacket); } catch { /* ignore */ }
       } else if (conn.mode === 'relay' && shouldSendRelay) {
         // 10Hz Throttled Relay via Firebase RTDB (< 250KB per match)
         this.signaling.sendRelayHostMessage(this.roomCode, guestId, {
@@ -634,7 +636,7 @@ export class GhoulDuelNetworkManager {
 
     this.connections.forEach((conn, guestId) => {
       if (conn.mode === 'p2p' && conn.dc?.readyState === 'open') {
-        try { conn.dc.send(jsonStr); } catch (e) {}
+        try { conn.dc.send(jsonStr); } catch { /* ignore */ }
       } else if (conn.mode === 'relay') {
         this.signaling.sendRelayHostMessage(this.roomCode, guestId, packet);
       }
@@ -654,8 +656,8 @@ export class GhoulDuelNetworkManager {
     if (this.connections) {
       this.connections.forEach((conn, guestId) => {
         if (conn.mode === 'p2p') {
-          try { conn.dc?.close(); } catch (e) {}
-          try { conn.pc?.close(); } catch (e) {}
+          try { conn.dc?.close(); } catch { /* ignore */ }
+          try { conn.pc?.close(); } catch { /* ignore */ }
         } else if (conn.mode === 'relay') {
           this.signaling.cleanupRelay(this.roomCode, guestId);
         }
@@ -665,8 +667,8 @@ export class GhoulDuelNetworkManager {
 
     if (this.hostConnection) {
       if (this.hostConnection.mode === 'p2p') {
-        try { this.hostConnection.dc?.close(); } catch (e) {}
-        try { this.hostConnection.pc?.close(); } catch (e) {}
+        try { this.hostConnection.dc?.close(); } catch { /* ignore */ }
+        try { this.hostConnection.pc?.close(); } catch { /* ignore */ }
       }
       this.hostConnection = null;
     }

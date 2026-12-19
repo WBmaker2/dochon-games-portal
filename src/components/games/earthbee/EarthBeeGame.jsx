@@ -9,7 +9,6 @@ import {
   MAX_GAME_TIME,
   GOAL_BLOOMS,
   LEVELUP_TIME_BONUS,
-  CLEAR_BONUS_SCORE,
   ECO_FACTS
 } from './earthBeeConstants';
 import { haptics } from '../../../utils/haptics';
@@ -19,19 +18,12 @@ import {
   Volume2,
   VolumeX,
   HelpCircle,
-  RotateCcw,
   Trophy,
-  Star,
-  Sparkles,
   Check,
-  Heart,
-  Play,
   ArrowUp,
   ArrowDown,
   ArrowLeft,
-  ArrowRight,
-  Sun,
-  Sunset
+  ArrowRight
 } from 'lucide-react';
 import './earthbee.css';
 
@@ -78,7 +70,7 @@ export default function EarthBeeGame({ onScoreSubmitted }) {
   const [highScore, setHighScore] = useState(() => {
     try {
       return Number(localStorage.getItem('dochon_earthbee_highscore')) || 0;
-    } catch (e) {
+    } catch {
       return 0;
     }
   });
@@ -111,7 +103,7 @@ export default function EarthBeeGame({ onScoreSubmitted }) {
   const [showFact, setShowFact] = useState(true);
 
   // Leaderboard Form
-  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, setIsSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'earthbee', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
+  const { playerName, setPlayerName, isSubmitted, setIsSubmitted, isSubmitting, submitError, setSubmitError, handleScoreSubmit } = useScoreSubmit({ gameKey: 'earthbee', score: score, onSubmitted: onScoreSubmitted, variant: 'error' });
 
   // Active key state tracking
   const keysPressedRef = useRef({ up: false, down: false, left: false, right: false });
@@ -122,7 +114,7 @@ export default function EarthBeeGame({ onScoreSubmitted }) {
       setHighScore(score);
       try {
         localStorage.setItem('dochon_earthbee_highscore', String(score));
-      } catch (e) {}
+      } catch { /* ignore */ }
     }
   }, [score, highScore]);
 
@@ -144,7 +136,7 @@ export default function EarthBeeGame({ onScoreSubmitted }) {
       engineRef.current = engine;
 
       // Event Callbacks from Engine
-      engine.onBloomCallback = ({ score: earned, timeBonus, combo: curCombo, totalBlooms: blooms, ecoLevel: lvl, pollenCount }) => {
+      engine.onBloomCallback = ({ score: earned, timeBonus, combo: curCombo, totalBlooms: blooms, ecoLevel: _lvl, pollenCount }) => {
         setScore(prev => prev + earned);
         // Diminishing dynamic time bonus capped at MAX_GAME_TIME (45s)
         setTimeLeft(prev => Math.min(prev + (timeBonus || 0), MAX_GAME_TIME));
