@@ -1,5 +1,14 @@
 # 업데이트 내역
 
+## 2026-12-19 (v1.61.0)
+- `p2p_room_index` 방 목록에 실시간 게스트/관전자 인원 수 동기화(`updateRoomCounts`)를 추가해 5종 멀티플레이 방 브라우저가 정확한 인원 수를 표시해요.
+- 명예의 전당에 30초 메모리 TTL 캐시, 변경 시 자동 무효화, 수동 새로고침 버튼을 도입하고, 기존 8초 주기 폴링을 30초 스마트 갱신으로 완화해 트래픽을 줄였어요.
+- 교사 관리자 로그인 모달(`LeaderboardAdminAuthModal.jsx`)과 히어로 챔피언 배너(`PortalHeroBanner.jsx`)를 별도 컴포넌트로 분리했어요.
+- `changelogData.js`를 최신 10건 번들 + `public/changelog/archive.json`(132건 지연 로딩)으로 분리해 초기 청크 크기를 크게 줄였어요.
+- `database.rules.json`에서 루트 `.read: true`를 제거하고 노드별 읽기 권한 및 게임별 점수 상한 검증을 세분화했어요.
+- 5종 멀티플레이 게임(눈싸움, 영혼 대결, 마이크로 카트, 해적선 코인 쟁탈전, 야간 학교 숨바꼭질)에 공용 AI 혼합 채우기 바(`MultiplayerQuickFillBar.jsx`)와 중복 클릭 방지 재경기 버튼(`MultiplayerRematchButton.jsx`)을 도입했어요.
+- 구현 계획 문서: `docs/plans/2026-12-19-architecture-perf-multiplayer-upgrade.md`
+
 ## 2026-12-03 (P3)
 - 오프라인 상태에서 기록한 점수를 대기열에 저장해 온라인 복귀 시 자동 업로드하는 재동기화 큐를 추가했어요.
 - 35종 게임 무결성 스모크 테스트(`gameSmoke.test.js`)와 Playwright E2E 스모크 스크립트(`scripts/e2e-smoke.mjs`), CI ESLint 경고 상한(`--max-warnings=930`)을 추가했어요.

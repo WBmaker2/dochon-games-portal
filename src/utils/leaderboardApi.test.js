@@ -8,7 +8,9 @@ import {
   getLocalHighScore,
   getPendingScores,
   flushPendingScores,
-  deleteScoreFromDB
+  deleteScoreFromDB,
+  getLeaderboardFromDB,
+  invalidateLeaderboardCache
 } from './leaderboardApi';
 
 function makeLocalStorageMock() {
@@ -116,5 +118,29 @@ describe('leaderboardApi', () => {
       expect.stringContaining('-Key123.json?auth=id_token_abc'),
       expect.objectContaining({ method: 'DELETE' })
     );
+  });
+
+  it('caches getLeaderboardFromDB responses within TTL and respects invalidate/forceRefresh', async () => {
+    invalidateLeaderboardCache();
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        a: { name: '캐시학생', score: 550, timestamp: Date.now(), date: '2026-12-19' }
+      })
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const first = await getLeaderboardFromDB('tetris');
+    const second = await getLeaderboardFromDB('tetris');
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    await getLeaderboardFromDB('tetris', { forceRefresh: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    invalidateLeaderboardCache('tetris');
+    await getLeaderboardFromDB('tetris');
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 });

@@ -2,13 +2,13 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getLeaderboardFromDB, filterLeaderboardByPeriod, updateScoreInDB, deleteScoreFromDB, deduplicateLeaderboard } from '../utils/leaderboardApi';
 import { getProfileName } from '../utils/profile';
 import {
-  isFirebaseAuthConfigured,
   getStoredAdminSession,
   signInAdminWithEmail,
   clearAdminSession
 } from '../utils/firebaseAuth';
 import { PLAYABLE_GAMES } from '../data/gamesData';
-import { Trophy, X, Crown, Medal, Zap, RefreshCw, Sparkles, Star, Heart, Lock, Edit2, Trash2, ShieldAlert } from 'lucide-react';
+import LeaderboardAdminAuthModal from './LeaderboardAdminAuthModal';
+import { Trophy, X, Crown, Medal, Zap, RefreshCw, Sparkles, Star, Heart, Edit2, Trash2, ShieldAlert } from 'lucide-react';
 
 const PERIOD_TABS = [
   { id: 'all', label: '🏆 역대 전체' },
@@ -21,6 +21,7 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
   const [period, setPeriod] = useState('all');
   const [scores, setScores] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Firebase Auth Admin Mode States
   const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
@@ -44,19 +45,24 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
     }
   }, [isOpen, activeTab]);
 
-  const loadScores = useCallback(async (tabToFetch = currentTab, showLoading = true) => {
+  const loadScores = useCallback(async (tabToFetch = currentTab, showLoading = true, forceRefresh = false) => {
     if (showLoading) setLoading(true);
-    const data = await getLeaderboardFromDB(tabToFetch);
-    setScores(data);
-    if (showLoading) setLoading(false);
+    if (forceRefresh) setRefreshing(true);
+    try {
+      const data = await getLeaderboardFromDB(tabToFetch, { forceRefresh });
+      setScores(data);
+    } finally {
+      if (showLoading) setLoading(false);
+      if (forceRefresh) setRefreshing(false);
+    }
   }, [currentTab]);
 
   useEffect(() => {
     if (isOpen && currentTab) {
-      loadScores(currentTab, true);
+      loadScores(currentTab, true, false);
       const interval = setInterval(() => {
-        loadScores(currentTab, false);
-      }, 8000);
+        loadScores(currentTab, false, true);
+      }, 30000);
       return () => clearInterval(interval);
     }
   }, [isOpen, currentTab, loadScores]);
@@ -340,8 +346,8 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
           })}
         </div>
 
-        {/* Season / Period Filter Tabs */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
+        {/* Season / Period Filter Tabs + Manual Refresh */}
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
           {PERIOD_TABS.map((tab) => {
             const active = period === tab.id;
             return (
@@ -364,6 +370,29 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => loadScores(currentTab, false, true)}
+            disabled={refreshing}
+            title="최신 랭킹 새로고침"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 9px',
+              borderRadius: '9999px',
+              fontSize: '11px',
+              fontWeight: 800,
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              background: 'rgba(15, 23, 42, 0.5)',
+              color: '#7DD3FC',
+              cursor: refreshing ? 'default' : 'pointer',
+              opacity: refreshing ? 0.65 : 1
+            }}
+          >
+            <RefreshCw size={11} />
+            <span>{refreshing ? '갱신 중' : '새로고침'}</span>
+          </button>
         </div>
 
         {/* Leaderboard Score List */}
@@ -545,148 +574,17 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
         </div>
       </div>
 
-      {/* Firebase Auth Teacher Login Modal */}
-      {showAuthPrompt && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.85)',
-          backdropFilter: 'blur(8px)',
-          zIndex: 100000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '16px'
-        }}>
-          <div style={{
-            backgroundColor: '#1E1B4B',
-            border: '3px solid #FBBF24',
-            borderRadius: '24px',
-            padding: '24px',
-            width: '100%',
-            maxWidth: '360px',
-            textAlign: 'center',
-            boxShadow: '0 20px 50px rgba(0,0,0,0.8)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-            color: '#FFFFFF'
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.2)', border: '1px solid #F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Lock style={{ width: '20px', height: '20px', color: '#FBBF24' }} />
-              </div>
-              <h3 style={{ fontSize: '18px', fontWeight: 900, margin: 0 }}>🔐 교사 관리자 로그인</h3>
-              <p style={{ fontSize: '11px', color: '#94A3B8', margin: 0 }}>
-                Firebase Auth 교사 계정으로 인증 후 기록 수정·삭제가 가능합니다.
-              </p>
-            </div>
-
-            {!isFirebaseAuthConfigured() ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <p style={{ fontSize: '12px', color: '#FDE68A', backgroundColor: 'rgba(245, 158, 11, 0.15)', padding: '10px', borderRadius: '10px', margin: 0 }}>
-                  현재 환경에 <code>VITE_FIREBASE_API_KEY</code>가 설정되지 않았습니다. `.env.example`을 참고해 Firebase 인증 키를 설정하세요.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowAuthPrompt(false)}
-                  style={{
-                    padding: '10px 16px',
-                    backgroundColor: '#334155',
-                    color: '#CBD5E1',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    border: 'none',
-                    borderRadius: '12px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  닫기
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleAdminSignIn} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <input
-                  type="email"
-                  placeholder="교사 이메일"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  style={{
-                    padding: '10px 14px',
-                    backgroundColor: '#0F172A',
-                    border: '1.5px solid #475569',
-                    borderRadius: '12px',
-                    color: '#FFFFFF',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    outline: 'none'
-                  }}
-                  autoFocus
-                  required
-                />
-                <input
-                  type="password"
-                  placeholder="비밀번호"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  style={{
-                    padding: '10px 14px',
-                    backgroundColor: '#0F172A',
-                    border: '1.5px solid #FBBF24',
-                    borderRadius: '12px',
-                    color: '#FBBF24',
-                    fontWeight: 700,
-                    fontSize: '14px',
-                    outline: 'none'
-                  }}
-                  required
-                />
-
-                {authError && (
-                  <p style={{ fontSize: '11px', fontWeight: 800, color: '#F87171', margin: 0 }}>{authError}</p>
-                )}
-
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    style={{
-                      flex: 1,
-                      padding: '10px',
-                      background: 'linear-gradient(135deg, #FBBF24, #F59E0B)',
-                      color: '#78350F',
-                      fontWeight: 900,
-                      fontSize: '13px',
-                      border: 'none',
-                      borderRadius: '12px',
-                      cursor: 'pointer',
-                      opacity: authLoading ? 0.6 : 1
-                    }}
-                  >
-                    {authLoading ? '인증 중...' : '로그인'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAuthPrompt(false)}
-                    style={{
-                      padding: '10px 16px',
-                      backgroundColor: '#334155',
-                      color: '#CBD5E1',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      border: 'none',
-                      borderRadius: '12px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    취소
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      <LeaderboardAdminAuthModal
+        isOpen={showAuthPrompt}
+        emailInput={emailInput}
+        passwordInput={passwordInput}
+        authError={authError}
+        authLoading={authLoading}
+        onEmailChange={setEmailInput}
+        onPasswordChange={setPasswordInput}
+        onSubmit={handleAdminSignIn}
+        onClose={() => setShowAuthPrompt(false)}
+      />
     </div>
   );
 }

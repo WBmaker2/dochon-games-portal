@@ -66,6 +66,10 @@ export function buildIceServers(env = import.meta.env) {
   return DEFAULT_ICE_SERVERS;
 }
 
+export function hasCustomTurnConfig(env = import.meta.env) {
+  return Boolean(String(env?.VITE_TURN_URL || '').trim());
+}
+
 export const ICE_SERVERS = buildIceServers();
 
 export const P2P_HANDSHAKE_TIMEOUT_MS = 4000;

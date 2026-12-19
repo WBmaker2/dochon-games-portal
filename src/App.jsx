@@ -5,6 +5,7 @@ const ChangelogModal = lazy(() => import('./components/ChangelogModal'));
 import GuideModal from './components/GuideModal';
 import RulesNoticeModal from './components/RulesNoticeModal';
 import ProfileModal from './components/ProfileModal';
+import PortalHeroBanner from './components/PortalHeroBanner';
 import GameErrorBoundary from './components/GameErrorBoundary';
 import { AudioProvider } from './components/AudioProvider';
 import { PLAYABLE_GAMES, COMING_SOON_GAMES, CATEGORY_DEFINITIONS } from './data/gamesData';
@@ -13,7 +14,7 @@ import { getRankedPlayableGames } from './utils/rankingAlgorithm';
 import { GAME_COMPONENTS, validateRegistry } from './data/gameRegistry';
 import { soundFx } from './utils/audio';
 import { haptics } from './utils/haptics';
-import { Trophy, X, Lock, Gamepad2, Dices, Crown, History, HelpCircle, Smartphone, ShieldCheck, Search, Volume2, VolumeX, User, Download } from 'lucide-react';
+import { Trophy, X, Lock, Gamepad2, Dices, History, HelpCircle, Smartphone, ShieldCheck, Search, Volume2, VolumeX, User, Download } from 'lucide-react';
 
 // Registry lives in src/data/gameRegistry.js (single source of truth)
 
@@ -426,43 +427,14 @@ export default function App() {
       </header>
 
       {/* 2. Interactive Hero Hall of Fame Showcase Banner with Random/Auto-cycling Champions */}
-      <section className="portal-hero-section">
-        <div className="portal-hero-banner">
-          <div className="portal-hero-content">
-            <div className="portal-hero-champion-box">
-              <div className="portal-hero-crown">
-                <Crown className="w-5 h-5 text-amber-400 fill-amber-400" />
-              </div>
-              <div className="portal-hero-champion-info">
-                <span className="portal-hero-champion-title">
-                  👑 {featuredGame.title} 1위 챔피언&nbsp;&nbsp;
-                </span>
-                <span className="portal-hero-champion-name">
-                  {featuredChampion.name || '도촌 학생'}
-                  <strong className="portal-hero-champion-score">
-                    ({featuredChampion.score ? featuredChampion.score.toLocaleString() : 0}{featuredScoreUnit})
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            <div className="portal-hero-actions">
-              <button
-                onClick={() => handlePlayGame(featuredGame.id)}
-                className="btn-hero-play"
-              >
-                <span>{getChallengeBtnText(featuredGame)}</span>
-              </button>
-              <button
-                onClick={() => openInPageLeaderboardModal(featuredGame.id)}
-                className="btn-hero-ranking"
-              >
-                <span>🏆 {featuredGame.title} 랭킹 보기</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PortalHeroBanner
+        featuredGame={featuredGame}
+        featuredChampion={featuredChampion}
+        scoreUnit={featuredScoreUnit}
+        challengeBtnText={getChallengeBtnText(featuredGame)}
+        onPlayGame={handlePlayGame}
+        onOpenLeaderboard={openInPageLeaderboardModal}
+      />
 
       {/* 🔍 Realtime Search Input Bar */}
       <div style={{ maxWidth: '640px', margin: '0 auto 16px auto', padding: '0 16px', width: '100%' }}>

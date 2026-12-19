@@ -150,4 +150,22 @@ describe('FirebaseSignaling', () => {
 
     sig.cleanup();
   });
+
+  it('updateRoomCounts patches guestCount and spectatorCount in p2p_room_index', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const sig = new FirebaseSignaling('snowball');
+    await sig.updateRoomCounts('2468', { guestCount: 3, spectatorCount: 1 });
+
+    const patchCall = fetchMock.mock.calls.find(
+      ([url, opts]) => url.includes('/p2p_room_index/snowball/2468.json') && opts?.method === 'PATCH'
+    );
+    expect(patchCall).toBeTruthy();
+    const payload = JSON.parse(patchCall[1].body);
+    expect(payload.guestCount).toBe(3);
+    expect(payload.spectatorCount).toBe(1);
+    expect(typeof payload.heartbeat).toBe('number');
+    sig.cleanup();
+  });
 });

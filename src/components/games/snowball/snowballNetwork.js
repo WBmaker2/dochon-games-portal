@@ -340,6 +340,11 @@ export class SnowballNetworkManager {
       players: this.lobbyPlayers,
       roomCode: this.roomCode
     });
+    if (this.isHost && this.roomCode) {
+      const spectatorCount = this.lobbyPlayers.filter(p => p && p.spectator).length;
+      const guestCount = Math.max(0, this.lobbyPlayers.filter(p => p && !p.isHost && !p.spectator).length);
+      this.signaling.updateRoomCounts(this.roomCode, { guestCount, spectatorCount });
+    }
     if (this.onLobbyUpdate) this.onLobbyUpdate([...this.lobbyPlayers]);
   }
 

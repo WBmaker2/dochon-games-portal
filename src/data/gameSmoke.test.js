@@ -47,5 +47,19 @@ describe('35-game catalog & runtime safety smoke checks', () => {
     expect(rules.rules.p2p_signaling.$gameId['.indexOn']).toEqual(expect.arrayContaining(['status', 'heartbeat']));
     expect(rules.rules.p2p_room_index.$gameId['.indexOn']).toEqual(expect.arrayContaining(['status', 'heartbeat']));
     expect(rules.rules.admins['.write']).toBe(false);
+    expect(rules.rules['.read']).toBeUndefined();
+    expect(rules.rules.leaderboards['.read']).toBe(true);
+    expect(rules.rules.p2p_signaling['.read']).toBe(true);
+    expect(rules.rules.p2p_room_index['.read']).toBe(true);
+  });
+
+  it('public/changelog/archive.json exists and contains archived changelog entries', () => {
+    const archivePath = path.join(ROOT, 'public', 'changelog', 'archive.json');
+    expect(fs.existsSync(archivePath)).toBe(true);
+    const archive = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
+    expect(Array.isArray(archive)).toBe(true);
+    expect(archive.length).toBeGreaterThanOrEqual(100);
+    expect(archive[0]).toHaveProperty('version');
+    expect(archive[0]).toHaveProperty('date');
   });
 });

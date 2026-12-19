@@ -8,7 +8,6 @@ import {
   VolumeX,
   HelpCircle,
   Play,
-  RotateCcw,
   Users,
   Anchor,
   Compass,
@@ -34,6 +33,8 @@ import PirateCoinHowToPlayModal from './PirateCoinHowToPlayModal.jsx';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
+import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import './piratecoin.css';
 
@@ -947,6 +948,16 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
                       <div className="text-xs text-slate-300">
                         선원 접속 현황: {lobbyPlayers.length} / 4명
                       </div>
+                      <div className="mt-2 text-left">
+                        <MultiplayerQuickFillBar
+                          currentCount={lobbyPlayers.length}
+                          maxPlayers={4}
+                          isHost={isHost}
+                          onQuickStart={() => startMatch(true)}
+                          startLabel="AI 혼합으로 바로 시작"
+                          compact
+                        />
+                      </div>
                       {lobbyPlayers.length > 0 && (
                         <div className="flex flex-wrap justify-center gap-1.5 mt-2">
                           {lobbyPlayers.map((p) => (
@@ -1070,13 +1081,11 @@ export default function PirateCoinGame({ onScoreSubmitted, onBackToLobby, isMute
 
               {/* Play Again Buttons */}
               <div className="flex gap-2">
-                <button
+                <MultiplayerRematchButton
                   className="pirate-btn-primary flex-1"
-                  onClick={() => setGameState('lobby')}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>대기실로 돌아가기</span>
-                </button>
+                  onRematch={() => setGameState('lobby')}
+                  label="대기실로 돌아가기"
+                />
                 {onBackToLobby && (
                   <button className="pirate-btn-secondary" onClick={onBackToLobby}>
                     포털 메인으로

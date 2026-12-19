@@ -8,6 +8,8 @@ import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
+import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
   Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
@@ -726,6 +728,15 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
                 </div>
               </div>
 
+              <MultiplayerQuickFillBar
+                currentCount={p2pPlayers.length}
+                maxPlayers={8}
+                isHost={p2pIsHost}
+                onQuickStart={handleStartP2PMatch}
+                startLabel="AI 혼합으로 바로 시작"
+                compact
+              />
+
               {/* Lobby Actions */}
               <div className="lobby-actions">
                 <button className="btn-secondary" onClick={handleToggleTeam}>
@@ -910,19 +921,17 @@ export default function GhoulDuelGame({ onScoreSubmitted }) {
 
               {/* 6. Restart / Return Actions */}
               <div className="screen-actions">
-                <button
+                <MultiplayerRematchButton
                   className="btn-primary"
-                  onClick={() => {
+                  onRematch={() => {
                     if (playMode === 'P2P') {
                       setGameState('LOBBY');
                     } else {
                       startSingleGame();
                     }
                   }}
-                >
-                  <RotateCcw size={18} />
-                  <span>{playMode === 'P2P' ? '대기실로 돌아가기' : '한 판 더 대결하기'}</span>
-                </button>
+                  label={playMode === 'P2P' ? '대기실로 돌아가기' : '한 판 더 대결하기'}
+                />
               </div>
             </div>
           </div>

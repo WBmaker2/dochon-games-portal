@@ -60,6 +60,20 @@ export class FirebaseSignaling {
     }
   }
 
+  /**
+   * Sync live guest / spectator counts to the lightweight room index
+   * so the open-room browser displays accurate headcount without scanning SDP payloads.
+   */
+  async updateRoomCounts(roomCode, { guestCount = 0, spectatorCount = 0 } = {}) {
+    const cleanCode = String(roomCode || '').trim();
+    if (!cleanCode) return;
+    await this._patchRoomIndex(cleanCode, {
+      guestCount: Math.max(0, Number(guestCount) || 0),
+      spectatorCount: Math.max(0, Number(spectatorCount) || 0),
+      heartbeat: Date.now()
+    });
+  }
+
   _clearSubscription(key) {
     if (this.eventSources.has(key)) {
       try { this.eventSources.get(key).close(); } catch { /* ignore */ }

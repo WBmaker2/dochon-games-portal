@@ -1,8 +1,13 @@
-import React, { useEffect } from 'react';
-import { CHANGELOG_DATA } from '../data/changelogData';
-import { X, History, Calendar, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CHANGELOG_DATA, CHANGELOG_ARCHIVE_COUNT } from '../data/changelogData';
+import { X, History, Calendar, Zap, ChevronDown } from 'lucide-react';
 
 export default function ChangelogModal({ isOpen, onClose }) {
+  const [archivedEntries, setArchivedEntries] = useState([]);
+  const [archiveLoaded, setArchiveLoaded] = useState(false);
+  const [loadingArchive, setLoadingArchive] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -12,7 +17,26 @@ export default function ChangelogModal({ isOpen, onClose }) {
     }
   }, [isOpen]);
 
+  const handleLoadArchive = async () => {
+    if (archiveLoaded || loadingArchive) return;
+    setLoadingArchive(true);
+    setArchiveError('');
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}changelog/archive.json`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      setArchivedEntries(Array.isArray(data) ? data : []);
+      setArchiveLoaded(true);
+    } catch {
+      setArchiveError('이전 업데이트 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setLoadingArchive(false);
+    }
+  };
+
   if (!isOpen) return null;
+
+  const entries = archiveLoaded ? [...CHANGELOG_DATA, ...archivedEntries] : CHANGELOG_DATA;
 
   const getTagBadgeStyle = (tagColor) => {
     switch (tagColor) {
@@ -36,6 +60,9 @@ export default function ChangelogModal({ isOpen, onClose }) {
     <div className="changelog-overlay" onClick={onClose}>
       <div
         className="changelog-modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-label="포털 업데이트 내역"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -71,7 +98,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
 
         {/* Modal Scrollable Timeline Body */}
         <div className="changelog-body">
-          {CHANGELOG_DATA.map((entry, idx) => (
+          {entries.map((entry, idx) => (
             <div key={entry.version || idx} className="changelog-entry">
               {/* Date & Version Header Row */}
               <div className="changelog-entry-header">
@@ -116,6 +143,35 @@ export default function ChangelogModal({ isOpen, onClose }) {
               </ul>
             </div>
           ))}
+
+          {!archiveLoaded && CHANGELOG_ARCHIVE_COUNT > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '12px 0' }}>
+              <button
+                type="button"
+                onClick={handleLoadArchive}
+                disabled={loadingArchive}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: '9999px',
+                  border: '1px solid rgba(251, 191, 36, 0.45)',
+                  background: 'rgba(251, 191, 36, 0.14)',
+                  color: '#FDE68A',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  cursor: loadingArchive ? 'wait' : 'pointer'
+                }}
+              >
+                <ChevronDown size={14} />
+                <span>{loadingArchive ? '이전 내역 불러오는 중...' : `이전 업데이트 내역 ${CHANGELOG_ARCHIVE_COUNT}건 더 보기`}</span>
+              </button>
+              {archiveError && (
+                <span style={{ fontSize: '11px', color: '#FCA5A5', fontWeight: 700 }}>{archiveError}</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Modal Footer Note */}

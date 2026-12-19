@@ -356,6 +356,10 @@ export class SchoolTagNetworkManager {
       roomCode: this.roomCode
     };
     this._broadcastToAll(packet);
+    if (this.roomCode) {
+      const guestCount = Math.max(0, this.lobbyPlayers.filter((p) => p && !p.isHost).length);
+      this.signaling.updateRoomCounts(this.roomCode, { guestCount, spectatorCount: 0 });
+    }
     if (this.onLobbyUpdate) this.onLobbyUpdate([...this.lobbyPlayers]);
   }
 

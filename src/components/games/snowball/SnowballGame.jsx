@@ -15,8 +15,10 @@ import SnowballHowToPlayModal from './SnowballHowToPlayModal';
 import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
+import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
+import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import {
-  Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
+  Trophy, Volume2, VolumeX, HelpCircle,
   Sparkles, Play, Users, Globe, Copy, Check, LogOut,
   Send, User, Award, ShieldAlert, Zap, Compass, Dices
 } from 'lucide-react';
@@ -640,6 +642,15 @@ export default function SnowballGame({ onScoreSubmitted }) {
                           ))}
                         </div>
 
+                        <MultiplayerQuickFillBar
+                          currentCount={p2pPlayers.filter((p) => !p.spectator).length}
+                          maxPlayers={8}
+                          isHost={p2pIsHost}
+                          onQuickStart={handleHostStartGame}
+                          startLabel="AI 혼합으로 바로 시작"
+                          compact
+                        />
+
                         <button className="snowball-start-btn" onClick={handleHostStartGame}>
                           <Play size={20} fill="#FFFFFF" /> 대결 시작하기! ({p2pPlayers.length}명)
                         </button>
@@ -927,12 +938,11 @@ export default function SnowballGame({ onScoreSubmitted }) {
               <button className="snowball-btn-secondary" onClick={handleBackToLobby}>
                 <LogOut size={16} /> 로비로 나가기
               </button>
-              <button
+              <MultiplayerRematchButton
                 className="snowball-btn-primary"
-                onClick={playMode === 'P2P' ? handleBackToLobby : handleStartSolo}
-              >
-                <RotateCcw size={16} /> {playMode === 'P2P' ? '새 방 만들기' : '다시 도전'}
-              </button>
+                onRematch={playMode === 'P2P' ? handleBackToLobby : handleStartSolo}
+                label={playMode === 'P2P' ? '새 방 만들기' : '다시 도전'}
+              />
             </div>
           </div>
         </div>

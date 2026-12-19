@@ -26,6 +26,8 @@ import SchoolTagHowToPlayModal from './SchoolTagHowToPlayModal';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
+import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
   Volume2,
@@ -1550,6 +1552,14 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
                     </div>
                   )}
 
+                  <MultiplayerQuickFillBar
+                    currentCount={lobbyPlayers.length}
+                    maxPlayers={4}
+                    isHost={Boolean(networkRef.current && networkRef.current.isHost)}
+                    onQuickStart={handleStartMultiMatch}
+                    startLabel="AI 혼합으로 바로 시작"
+                    compact
+                  />
                   {networkRef.current && networkRef.current.isHost ? (
                     <button onClick={handleStartMultiMatch} className="schooltag-btn-primary">
                       게임 시작하기
@@ -1656,9 +1666,11 @@ export default function SchoolTagGame({ onScoreSubmitted }) {
                 </div>
               )}
 
-              <button onClick={handleRematch} className="schooltag-btn-primary">
-                다시 플레이하기
-              </button>
+              <MultiplayerRematchButton
+                onRematch={handleRematch}
+                className="schooltag-btn-primary"
+                label="다시 플레이하기"
+              />
               <button
                 onClick={handleReturnToMenu}
                 className="schooltag-btn-secondary"

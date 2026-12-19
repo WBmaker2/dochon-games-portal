@@ -24,9 +24,11 @@ import { haptics } from '../../../utils/haptics';
 import { useGlobalMuted } from '../../../components/AudioProvider';
 import { useScoreSubmit } from '../../../hooks/useScoreSubmit';
 import MultiplayerRoomBrowser from '../../../components/MultiplayerRoomBrowser';
+import MultiplayerQuickFillBar from '../../../components/MultiplayerQuickFillBar';
+import MultiplayerRematchButton from '../../../components/MultiplayerRematchButton';
 import { readRoomInviteCode } from '../../../utils/hybridNetworkBase';
 import {
-  Trophy, RotateCcw, Volume2, VolumeX, HelpCircle,
+  Trophy, Volume2, VolumeX, HelpCircle,
   Sparkles, Play, Users, Globe, Copy, Check, LogOut,
   Send, User, Award, ShieldAlert, Zap, Flag, ArrowUp, ArrowDown,
   ArrowLeft, ArrowRight
@@ -980,6 +982,14 @@ export default function MicroKartGame({ onScoreSubmitted }) {
                               </div>
                             ))}
                           </div>
+                          <MultiplayerQuickFillBar
+                            currentCount={p2pPlayers.length}
+                            maxPlayers={4}
+                            isHost={p2pIsHost}
+                            onQuickStart={handleHostStartMatch}
+                            startLabel="AI 혼합으로 바로 시작"
+                            compact
+                          />
                           <button
                             onClick={handleHostStartMatch}
                             className="microkart-btn-primary"
@@ -1196,13 +1206,11 @@ export default function MicroKartGame({ onScoreSubmitted }) {
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={playMode === 'SOLO' ? handleStartSoloFresh : () => startMatch(p2pSelectedTrackId)}
+                <MultiplayerRematchButton
+                  onRematch={playMode === 'SOLO' ? handleStartSoloFresh : () => startMatch(p2pSelectedTrackId)}
                   className="microkart-btn-primary"
-                >
-                  <RotateCcw size={16} />
-                  {playMode === 'SOLO' ? '그랑프리 재도전' : '다시 달리기'}
-                </button>
+                  label={playMode === 'SOLO' ? '그랑프리 재도전' : '다시 달리기'}
+                />
                 <button
                   onClick={handleBackToLobby}
                   className="microkart-btn-secondary"

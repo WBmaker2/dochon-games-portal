@@ -4,6 +4,22 @@
 // Public Cloud Realtime Database Endpoint for Dochon Elementary School
 const DB_API_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards';
 const PENDING_SCORES_KEY = 'dochon_pending_scores';
+const LEADERBOARD_CACHE_TTL_MS = 30000;
+
+let allLeaderboardsCache = { data: null, fetchedAt: 0 };
+const gameLeaderboardCache = new Map();
+
+/**
+ * Clear in-memory leaderboard cache (all games or a specific gameKey).
+ */
+export function invalidateLeaderboardCache(gameKey = '') {
+  if (gameKey) {
+    gameLeaderboardCache.delete(gameKey);
+  } else {
+    gameLeaderboardCache.clear();
+  }
+  allLeaderboardsCache = { data: null, fetchedAt: 0 };
+}
 
 function withAuth(url, authToken = '') {
   const token = String(authToken || '').trim();
@@ -242,7 +258,12 @@ export async function syncLocalStorageToCloudDB() {
 /**
  * Fetch leaderboard rankings for a specific game from Cloud DB (Deduplicated by Name)
  */
-export async function getLeaderboardFromDB(gameKey = 'pacman') {
+export async function getLeaderboardFromDB(gameKey = 'pacman', { forceRefresh = false } = {}) {
+  const cached = gameLeaderboardCache.get(gameKey);
+  if (!forceRefresh && cached && Date.now() - cached.fetchedAt < LEADERBOARD_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
   try {
     const res = await fetch(`${DB_API_URL}/${gameKey}.json`, {
       method: 'GET',
@@ -260,6 +281,7 @@ export async function getLeaderboardFromDB(gameKey = 'pacman') {
         
         // Deduplicate by Name (keep highest score per unique name)
         const deduplicatedList = deduplicateLeaderboard(list);
+        gameLeaderboardCache.set(gameKey, { data: deduplicatedList, fetchedAt: Date.now() });
         
         // Save copy to localStorage for offline fallback
         try {
@@ -278,10 +300,18 @@ export async function getLeaderboardFromDB(gameKey = 'pacman') {
 
 /**
  * Fetch ALL games' leaderboard rankings from Cloud DB in a SINGLE batch request.
- * Drastically reduces initial load time from ~6 seconds (32 serial requests) to ~0.2 seconds.
+ * Uses a 30s in-memory TTL cache to avoid redundant full-tree downloads.
  * Returns an object: { [gameKey]: deduplicatedList }
  */
-export async function getAllLeaderboardsFromDB() {
+export async function getAllLeaderboardsFromDB({ forceRefresh = false } = {}) {
+  if (
+    !forceRefresh &&
+    allLeaderboardsCache.data &&
+    Date.now() - allLeaderboardsCache.fetchedAt < LEADERBOARD_CACHE_TTL_MS
+  ) {
+    return allLeaderboardsCache.data;
+  }
+
   const result = {};
 
   try {
@@ -293,6 +323,7 @@ export async function getAllLeaderboardsFromDB() {
     if (res.ok) {
       const allData = await res.json();
       if (allData && typeof allData === 'object') {
+        const now = Date.now();
         for (const [gameKey, gameScores] of Object.entries(allData)) {
           if (gameScores && typeof gameScores === 'object') {
             const list = Object.keys(gameScores).map(key => ({
@@ -301,11 +332,13 @@ export async function getAllLeaderboardsFromDB() {
             }));
             const deduplicatedList = deduplicateLeaderboard(list);
             result[gameKey] = deduplicatedList;
+            gameLeaderboardCache.set(gameKey, { data: deduplicatedList, fetchedAt: now });
             try {
               localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicatedList));
             } catch { /* ignore storage quota */ }
           }
         }
+        allLeaderboardsCache = { data: result, fetchedAt: now };
         return result;
       }
     }
@@ -354,6 +387,7 @@ export async function submitScoreToDB(gameKey, name, score) {
 
   // 1. Optimistic Local Storage Update (Ensures offline & instant availability)
   saveLocalLeaderboardFallback(gameKey, newEntry);
+  invalidateLeaderboardCache(gameKey);
 
   // 2. Cloud DB Push / Sync (Non-blocking fallback + offline pending queue)
   try {
@@ -432,6 +466,7 @@ export async function updateScoreInDB(gameKey, id, name, score, authToken = '') 
       list.push({ id: id || `edit_${Date.now()}`, name: updatedName, score: updatedScore, date: new Date().toISOString().split('T')[0] });
     }
     localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicateLeaderboard(list)));
+    invalidateLeaderboardCache(gameKey);
   } catch { /* ignore storage error */ }
 
   return true;
@@ -465,6 +500,7 @@ export async function deleteScoreFromDB(gameKey, id, authToken = '') {
     let list = stored ? JSON.parse(stored) : getLocalLeaderboardFallback(gameKey);
     list = list.filter(item => String(item.id) !== String(id));
     localStorage.setItem(`dochon_leaderboard_${gameKey}`, JSON.stringify(deduplicateLeaderboard(list)));
+    invalidateLeaderboardCache(gameKey);
   } catch { /* ignore storage error */ }
 
   return true;
