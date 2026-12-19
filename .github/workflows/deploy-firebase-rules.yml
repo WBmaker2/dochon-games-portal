@@ -1,0 +1,42 @@
+name: Deploy Firebase RTDB Rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - database.rules.json
+      - firebase.json
+      - .firebaserc
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-rtdb-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Firebase service account secret
+        id: check-secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT 시크릿이 아직 등록되지 않아 Firebase RTDB 규칙 자동 배포를 건너뜁니다."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate database.rules.json syntax
+        run: node -e "JSON.parse(require('fs').readFileSync('database.rules.json', 'utf8')); console.log('database.rules.json is valid JSON');"
+      - name: Deploy RTDB rules to Firebase
+        if: steps.check-secret.outputs.configured == 'true'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SA" > "$RUNNER_TEMP/firebase-sa.json"
+          trap 'rm -f "$RUNNER_TEMP/firebase-sa.json"' EXIT
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          npx --yes firebase-tools deploy --only database --project dochon-games-portal-bbdbc --non-interactive
