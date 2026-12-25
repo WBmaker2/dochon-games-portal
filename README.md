@@ -15,7 +15,7 @@ npm run dev      # http://localhost:5173
 npm run deploy   # 빌드 후 GitHub Pages로 배포
 ```
 
-- 배포 주소: `https://wbmaker01-ai.github.io/dochon-games-portal/` (GitHub Pages, `base: '/dochon-games-portal/'`)
+- 배포 주소: `https://wbmaker2.github.io/dochon-games-portal/` (GitHub Pages, `base: '/dochon-games-portal/'`)
 - 빌드 산출물: `dist/`
 
 ## 구성
