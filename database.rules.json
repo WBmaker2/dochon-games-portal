@@ -1,46 +1,103 @@
 {
   "rules": {
     "admins": {
-      ".read": "auth != null",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      },
       ".write": false
     },
     "leaderboards": {
       ".read": true,
       "$game": {
-        ".indexOn": ["score", "timestamp"],
+        ".indexOn": [
+          "score",
+          "timestamp"
+        ],
         ".write": false,
         "$entry": {
-          ".write": "(auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).val() === true)) || data.val() == null || (newData.child('score').val() > data.child('score').val() && newData.child('name').val() == data.child('name').val())",
+          ".write": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).val() === true) || data.val() == null || (newData.child('score').val() > data.child('score').val() && newData.child('name').val() == data.child('name').val()))",
           ".validate": "newData.hasChildren(['name', 'score']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16 && newData.child('score').isNumber() && newData.child('score').val() > 100 && newData.child('score').val() <= (($game == 'dino' || $game == 'gnome') ? 500000 : ($game == 'cricket' ? 50000 : ($game == 'snake' || $game == 'tictactoe' ? 100000 : 10000000)))"
         }
       }
     },
     "p2p_signaling": {
-      ".read": true,
       "$gameId": {
-        ".indexOn": ["status", "heartbeat"],
+        ".indexOn": [
+          "status",
+          "heartbeat"
+        ],
         "$roomCode": {
-          ".write": true,
+          ".read": "auth != null && data.child('host/uid').val() === auth.uid",
+          ".write": "auth != null && (data.child('host/uid').val() === auth.uid ? (!newData.exists() || newData.child('host/uid').val() === auth.uid) : ((!data.exists() || (!data.child('heartbeat').isNumber() || data.child('heartbeat').val() < now - 120000 || (data.child('members/' + auth.uid).exists() && data.child('heartbeat').val() < now - 35000))) && (!newData.exists() || (newData.child('host/uid').val() === auth.uid && !newData.child('guests').exists()))))",
           "host": {
-            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16"
+            ".validate": "newData.hasChildren(['name', 'uid']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16"
           },
           "status": {
             ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'playing' || newData.val() == 'ended')"
           },
           "heartbeat": {
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < now + 86400000"
+          },
+          "owners": {
+            "$guestId": {
+              ".write": "auth != null && $guestId != 'broadcast' && data.parent().parent().child('host/uid').exists() && !data.exists() && newData.val() === auth.uid",
+              ".validate": "newData.isString()"
+            }
+          },
+          "members": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('host/uid').exists()",
+              ".validate": "newData.val() === true"
+            }
+          },
+          "guests": {
+            "$guestId": {
+              ".read": "auth != null && data.parent().parent().child('owners/' + $guestId).val() === auth.uid",
+              ".write": "auth != null && data.parent().parent().child('owners/' + $guestId).val() === auth.uid",
+              ".validate": "newData.hasChildren(['name', 'offer']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 16"
+            }
+          },
+          "relays": {
+            "broadcast": {
+              ".read": "auth != null && data.parent().parent().child('members/' + auth.uid).exists()"
+            },
+            "$guestId": {
+              ".read": "auth != null && data.parent().parent().child('owners/' + $guestId).val() === auth.uid",
+              ".write": "auth != null && data.parent().parent().child('owners/' + $guestId).val() === auth.uid"
+            }
           }
         }
       }
     },
     "p2p_room_index": {
-      ".read": true,
       "$gameId": {
-        ".indexOn": ["status", "heartbeat"],
+        ".indexOn": [
+          "status",
+          "heartbeat"
+        ],
         "$roomCode": {
-          ".write": true,
-          ".validate": "newData.hasChildren(['hostName', 'status', 'heartbeat']) && newData.child('hostName').isString() && newData.child('hostName').val().length >= 1 && newData.child('hostName').val().length <= 16 && (newData.child('status').val() == 'lobby' || newData.child('status').val() == 'playing' || newData.child('status').val() == 'ended') && newData.child('heartbeat').isNumber() && newData.child('heartbeat').val() > 0"
-        }
+          ".write": "auth != null && (root.child('p2p_signaling/' + $gameId + '/' + $roomCode).child('host/uid').val() === auth.uid || (!newData.exists() && !root.child('p2p_signaling/' + $gameId + '/' + $roomCode).exists()))",
+          ".validate": "newData.hasChildren(['hostName', 'status', 'heartbeat']) && newData.child('hostName').isString() && newData.child('hostName').val().length >= 1 && newData.child('hostName').val().length <= 16 && (newData.child('status').val() == 'lobby' || newData.child('status').val() == 'playing' || newData.child('status').val() == 'ended') && newData.child('heartbeat').isNumber() && newData.child('heartbeat').val() > 0 && newData.child('heartbeat').val() < now + 86400000",
+          "hostName": {
+            ".validate": true
+          },
+          "status": {
+            ".validate": true
+          },
+          "guestCount": {
+            ".validate": true
+          },
+          "spectatorCount": {
+            ".validate": true
+          },
+          "heartbeat": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        ".read": "auth != null"
       }
     }
   }

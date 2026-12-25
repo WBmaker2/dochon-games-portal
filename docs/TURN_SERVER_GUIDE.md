@@ -23,3 +23,4 @@ VITE_TURN_CREDENTIAL=<발급받은_자격증명>
 - **호스트 위임 (`electNextHost` + `FirebaseSignaling.claimHostRole`)**:
   - `startHostWatchdog`가 방장의 하트비트 만료(35초 이상 미응답)를 감지하면, 남은 비관전자 게스트 중 가장 먼저 입장한 참가자를 차기 방장으로 선출합니다.
   - 선출된 클라이언트가 `claimHostRole(roomCode, { id, name })`을 호출하면 `/p2p_signaling/<game>/<room>/host`와 `/p2p_room_index/<game>/<room>`의 `hostName`이 갱신되고 하트비트가 자동으로 이어집니다.
+  - 새 방장은 같은 방의 참가자여야 하며, 방에 남아 있던 이전 연결 정보는 함께 지워집니다.

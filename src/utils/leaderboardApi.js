@@ -1,6 +1,8 @@
 // Dochon Games Portal - Real-Time Backend Database Service
 // Supports Cloud REST Database (Firebase / Supabase / Custom REST) & Hybrid Offline Sync
 
+import { getAnonymousAuth } from './firebaseAuth';
+
 // Public Cloud Realtime Database Endpoint for Dochon Elementary School
 const DB_API_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards';
 const PENDING_SCORES_KEY = 'dochon_pending_scores';
@@ -68,6 +70,8 @@ export function enqueuePendingScore(item) {
 }
 
 async function pushScoreToCloud(gameKey, newEntry) {
+  // Without a token the write is refused by the rules and stays in the offline queue.
+  const authToken = (await getAnonymousAuth())?.idToken;
   const res = await fetch(`${DB_API_URL}/${gameKey}.json`, { method: 'GET' });
   if (res.ok) {
     const data = await res.json();
@@ -79,7 +83,7 @@ async function pushScoreToCloud(gameKey, newEntry) {
       if (existingKey) {
         const existingScore = Number(data[existingKey].score || 0);
         if (newEntry.score > existingScore) {
-          const patchRes = await fetch(`${DB_API_URL}/${gameKey}/${existingKey}.json`, {
+          const patchRes = await fetch(withAuth(`${DB_API_URL}/${gameKey}/${existingKey}.json`, authToken), {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -95,7 +99,7 @@ async function pushScoreToCloud(gameKey, newEntry) {
     }
   }
 
-  const postRes = await fetch(`${DB_API_URL}/${gameKey}.json`, {
+  const postRes = await fetch(withAuth(`${DB_API_URL}/${gameKey}.json`, authToken), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(newEntry)

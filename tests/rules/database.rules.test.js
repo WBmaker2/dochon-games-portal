@@ -1,0 +1,210 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { db, resetDb } from './emulator';
+
+const ROOM = 'p2p_signaling/snowball/1234';
+const INDEX = 'p2p_room_index/snowball/1234';
+const host = db('host-uid');
+const guest = db('guest-uid');
+const other = db('other-uid');
+const nobody = db(null);
+const owner = db('owner');
+
+const roomData = (uid = 'host-uid', heartbeat = Date.now()) => ({
+  host: { id: 'host', name: '방장', uid, createdAt: heartbeat },
+  status: 'lobby',
+  heartbeat
+});
+const indexData = (heartbeat = Date.now()) => ({
+  hostName: '방장', status: 'lobby', guestCount: 0, spectatorCount: 0, heartbeat
+});
+const offer = { id: 'g_1', name: '친구', offer: { type: 'offer', sdp: 'c=IN IP4 203.0.113.7' } };
+
+async function openRoom() {
+  expect((await host.put(ROOM, roomData())).ok).toBe(true);
+  expect((await host.put(INDEX, indexData())).ok).toBe(true);
+}
+async function joinAs(user, uid, gid = 'g_1') {
+  expect((await user.put(`${ROOM}/owners/${gid}`, uid)).ok).toBe(true);
+  expect((await user.put(`${ROOM}/members/${uid}`, true)).ok).toBe(true);
+}
+
+beforeEach(resetDb);
+
+describe('connection details (SDP / ICE)', () => {
+  beforeEach(async () => {
+    await openRoom();
+    await joinAs(guest, 'guest-uid');
+    expect((await guest.put(`${ROOM}/guests/g_1`, offer)).ok).toBe(true);
+  });
+
+  it.each([
+    ['signed-out visitor', nobody],
+    ['signed-in stranger', other]
+  ])('%s cannot read any level of the signaling tree', async (_who, user) => {
+    for (const path of ['p2p_signaling', 'p2p_signaling/snowball', ROOM, `${ROOM}/guests`, `${ROOM}/guests/g_1`, `${ROOM}/guests/g_1/offer`]) {
+      expect((await user.get(path)).status, path).toBe(401);
+    }
+  });
+
+  it('host reads the offer and answers; the guest reads the answer', async () => {
+    expect((await host.get(`${ROOM}/guests`)).data.g_1.offer.sdp).toContain('203.0.113.7');
+    expect((await host.put(`${ROOM}/guests/g_1/answer`, { type: 'answer', sdp: 'x' })).ok).toBe(true);
+    expect((await host.post(`${ROOM}/guests/g_1/hostCandidates`, { candidate: 'c' })).ok).toBe(true);
+    expect((await guest.get(`${ROOM}/guests/g_1/answer`)).data.type).toBe('answer');
+    expect((await guest.get(`${ROOM}/guests/g_1/hostCandidates`)).ok).toBe(true);
+    expect((await guest.post(`${ROOM}/guests/g_1/guestCandidates`, { candidate: 'c' })).ok).toBe(true);
+  });
+
+  it('another guest in the same room cannot read or change it', async () => {
+    await joinAs(other, 'other-uid', 'g_2');
+    expect((await other.get(`${ROOM}/guests/g_1`)).status).toBe(401);
+    expect((await other.get(`${ROOM}/guests`)).status).toBe(401);
+    expect((await other.put(`${ROOM}/guests/g_1`, offer)).status).toBe(401);
+    expect((await other.remove(`${ROOM}/guests/g_1`)).status).toBe(401);
+  });
+
+  it('a guest id cannot be taken over', async () => {
+    expect((await other.put(`${ROOM}/owners/g_1`, 'other-uid')).status).toBe(401);
+    expect((await other.put(`${ROOM}/owners/g_9`, 'guest-uid')).status).toBe(401);
+  });
+
+  it('a late candidate cannot recreate a removed guest entry', async () => {
+    expect((await guest.remove(`${ROOM}/guests/g_1`)).ok).toBe(true);
+    expect((await guest.post(`${ROOM}/guests/g_1/guestCandidates`, { candidate: 'c' })).ok).toBe(false);
+    expect((await host.put(`${ROOM}/guests/g_1/answer`, { type: 'answer', sdp: 'x' })).ok).toBe(false);
+  });
+});
+
+describe('room ownership', () => {
+  it('only a signed-in host can open a room, under their own uid', async () => {
+    expect((await nobody.put(ROOM, roomData())).status).toBe(401);
+    expect((await other.put(ROOM, roomData('host-uid'))).status).toBe(401);
+    expect((await host.put(ROOM, roomData())).ok).toBe(true);
+  });
+
+  it('others cannot change, take over or delete a live room', async () => {
+    await openRoom();
+    await joinAs(guest, 'guest-uid');
+    for (const user of [nobody, other, guest]) {
+      expect((await user.patch(ROOM, { heartbeat: Date.now() })).status).toBe(401);
+      expect((await user.put(ROOM, roomData('other-uid'))).status).toBe(401);
+      expect((await user.remove(ROOM)).status).toBe(401);
+      expect((await user.patch(INDEX, { status: 'ended' })).status).toBe(401);
+      expect((await user.remove(INDEX)).status).toBe(401);
+    }
+  });
+
+  it('the host can update and close the room, in either deletion order', async () => {
+    await openRoom();
+    expect((await host.patch(ROOM, { status: 'playing', heartbeat: Date.now() })).ok).toBe(true);
+    expect((await host.patch(INDEX, { status: 'playing' })).ok).toBe(true);
+    expect((await host.remove(ROOM)).ok).toBe(true);
+    expect((await host.remove(INDEX)).ok).toBe(true);
+  });
+
+  it('a late heartbeat does not bring a closed room back', async () => {
+    await openRoom();
+    await host.remove(ROOM);
+    await host.remove(INDEX);
+    expect((await host.patch(ROOM, { heartbeat: Date.now() })).ok).toBe(false);
+    expect((await host.patch(INDEX, { heartbeat: Date.now() })).ok).toBe(false);
+  });
+
+  it('an abandoned room can be cleaned up or replaced, but not read', async () => {
+    const old = Date.now() - 121000;
+    const stale = { ...roomData('gone-uid', old), guests: { g_1: offer } };
+    await owner.put(ROOM, stale);
+    await owner.put(INDEX, indexData(old));
+    expect((await other.get(ROOM)).status).toBe(401);
+    expect((await other.patch(ROOM, { host: { name: '새방장', uid: 'other-uid' } })).status).toBe(401);
+    expect((await nobody.remove(ROOM)).status).toBe(401);
+    expect((await other.remove(ROOM)).ok).toBe(true);
+    expect((await other.remove(INDEX)).ok).toBe(true);
+
+    await owner.put(ROOM, stale);
+    expect((await other.put(ROOM, roomData('other-uid'))).ok).toBe(true);
+    expect((await other.get(ROOM)).data.guests).toBeUndefined();
+  });
+
+  it('rooms left by the previous app version (no uid, no heartbeat) can be removed', async () => {
+    await owner.put(ROOM, { host: { name: '방장' }, status: 'lobby' });
+    expect((await other.get(ROOM)).status).toBe(401);
+    expect((await other.remove(ROOM)).ok).toBe(true);
+  });
+
+  it('a member can continue a room whose host has been silent for 35 seconds', async () => {
+    await owner.put(ROOM, { ...roomData('gone-uid', Date.now() - 40000), members: { 'guest-uid': true } });
+    const claim = (uid) => ({ host: { name: '새방장', uid }, heartbeat: Date.now(), guests: null });
+    expect((await other.patch(ROOM, claim('other-uid'))).status).toBe(401);
+    expect((await guest.patch(ROOM, claim('guest-uid'))).ok).toBe(true);
+  });
+
+  it('nobody can join a room that does not exist', async () => {
+    expect((await guest.put(`${ROOM}/owners/g_1`, 'guest-uid')).ok).toBe(false);
+    expect((await guest.put(`${ROOM}/members/guest-uid`, true)).ok).toBe(false);
+  });
+});
+
+describe('open room list', () => {
+  it('is readable when signed in only, and holds no connection details', async () => {
+    await openRoom();
+    expect((await nobody.get('p2p_room_index/snowball')).status).toBe(401);
+    expect((await guest.get('p2p_room_index/snowball')).data['1234'].hostName).toBe('방장');
+    expect((await host.patch(INDEX, { offer: 'sdp' })).ok).toBe(false);
+  });
+});
+
+describe('relay messages', () => {
+  beforeEach(async () => {
+    await openRoom();
+    await joinAs(guest, 'guest-uid');
+  });
+
+  it('flow between the host and that guest only', async () => {
+    expect((await guest.put(`${ROOM}/relays/g_1/guest_msg`, { type: 'JOIN_LOBBY' })).ok).toBe(true);
+    expect((await host.get(`${ROOM}/relays`)).data.g_1.guest_msg.type).toBe('JOIN_LOBBY');
+    expect((await host.put(`${ROOM}/relays/g_1/host_msg`, { type: 'JOIN_ACK' })).ok).toBe(true);
+    expect((await guest.get(`${ROOM}/relays/g_1/host_msg`)).data.type).toBe('JOIN_ACK');
+    expect((await other.get(`${ROOM}/relays/g_1`)).status).toBe(401);
+    expect((await other.put(`${ROOM}/relays/g_1/guest_msg`, { type: 'X' })).status).toBe(401);
+    expect((await guest.remove(`${ROOM}/relays/g_1`)).ok).toBe(true);
+  });
+
+  it('broadcast is written by the host and read by participants', async () => {
+    expect((await host.put(`${ROOM}/relays/broadcast`, { type: 'LOBBY_STATE' })).ok).toBe(true);
+    expect((await guest.get(`${ROOM}/relays/broadcast`)).data.type).toBe('LOBBY_STATE');
+    expect((await guest.put(`${ROOM}/relays/broadcast`, { type: 'X' })).status).toBe(401);
+    expect((await guest.put(`${ROOM}/owners/broadcast`, 'guest-uid')).ok).toBe(false);
+    expect((await other.get(`${ROOM}/relays/broadcast`)).status).toBe(401);
+  });
+});
+
+describe('leaderboards and admins', () => {
+  const entry = { name: '도촌', score: 500, date: '2026-12-25', timestamp: 1 };
+
+  it('stay readable, but new scores need a sign-in', async () => {
+    expect((await nobody.post('leaderboards/pacman', entry)).status).toBe(401);
+    const created = await guest.post('leaderboards/pacman', entry);
+    expect(created.ok).toBe(true);
+    const path = `leaderboards/pacman/${created.data.name}`;
+    expect((await nobody.get('leaderboards')).ok).toBe(true);
+    expect((await nobody.patch(path, { score: 900 })).status).toBe(401);
+    expect((await other.patch(path, { score: 900 })).ok).toBe(true);
+    expect((await other.patch(path, { score: 200 })).status).toBe(401);
+    expect((await other.remove(path)).status).toBe(401);
+  });
+
+  it('only admins can lower or delete a score', async () => {
+    await owner.put('admins/teacher-uid', true);
+    await owner.put('leaderboards/pacman/e1', entry);
+    const teacher = db('teacher-uid');
+    expect((await teacher.patch('leaderboards/pacman/e1', { score: 200 })).ok).toBe(true);
+    expect((await teacher.remove('leaderboards/pacman/e1')).ok).toBe(true);
+  });
+
+  it('the admin list is not visible to anonymous sign-ins', async () => {
+    await owner.put('admins/teacher-uid', true);
+    expect((await guest.get('admins')).status).toBe(401);
+    expect((await db('teacher-uid').get('admins/teacher-uid')).data).toBe(true);
+  });
+});

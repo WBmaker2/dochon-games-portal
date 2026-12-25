@@ -26,22 +26,3 @@ export function parseIndexedRooms(idxData, now = Date.now(), staleAfterMs = ROOM
     }))
     .sort((a, b) => b.heartbeat - a.heartbeat);
 }
-
-export function parseSignalingRooms(data, now = Date.now(), staleAfterMs = ROOM_STALE_MS) {
-  if (!data || typeof data !== 'object') return [];
-  return Object.entries(data)
-    .filter(([, room]) => room && room.host && room.status === 'lobby')
-    .filter(([, room]) => now - (room.heartbeat || room.host.createdAt || 0) < staleAfterMs)
-    .map(([code, room]) => {
-      const guestValues = room.guests ? Object.values(room.guests) : [];
-      const spectatorCount = guestValues.filter(g => g && g.spectator).length;
-      return {
-        code: String(code),
-        hostName: room.host.name || '방장',
-        guestCount: guestValues.length - spectatorCount,
-        spectatorCount,
-        heartbeat: room.heartbeat || 0
-      };
-    })
-    .sort((a, b) => b.heartbeat - a.heartbeat);
-}

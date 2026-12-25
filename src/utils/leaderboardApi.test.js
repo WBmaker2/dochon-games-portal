@@ -12,6 +12,9 @@ import {
   getLeaderboardFromDB,
   invalidateLeaderboardCache
 } from './leaderboardApi';
+import { getAnonymousAuth } from './firebaseAuth';
+
+vi.mock('./firebaseAuth', () => ({ getAnonymousAuth: vi.fn(async () => null) }));
 
 function makeLocalStorageMock() {
   const store = new Map();
@@ -142,5 +145,25 @@ describe('leaderboardApi', () => {
     invalidateLeaderboardCache('tetris');
     await getLeaderboardFromDB('tetris');
     expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('signs new and improved scores with the anonymous player token', async () => {
+    getAnonymousAuth.mockResolvedValue({ uid: 'anon_1', idToken: 'anon_tok' });
+    const writes = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, opts) => {
+      if (opts?.method === 'GET') {
+        return { ok: true, json: async () => ({ k1: { name: '기존학생', score: 300 } }) };
+      }
+      writes.push([opts.method, url]);
+      return { ok: true, json: async () => ({}) };
+    }));
+
+    await submitScoreToDB('pacman', '새학생', 700);
+    await submitScoreToDB('pacman', '기존학생', 900);
+    expect(writes).toEqual([
+      ['POST', expect.stringContaining('/pacman.json?auth=anon_tok')],
+      ['PATCH', expect.stringContaining('/pacman/k1.json?auth=anon_tok')]
+    ]);
+    getAnonymousAuth.mockResolvedValue(null);
   });
 });

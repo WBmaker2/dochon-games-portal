@@ -49,8 +49,10 @@ describe('35-game catalog & runtime safety smoke checks', () => {
     expect(rules.rules.admins['.write']).toBe(false);
     expect(rules.rules['.read']).toBeUndefined();
     expect(rules.rules.leaderboards['.read']).toBe(true);
-    expect(rules.rules.p2p_signaling['.read']).toBe(true);
-    expect(rules.rules.p2p_room_index['.read']).toBe(true);
+    expect(rules.rules.p2p_signaling['.read']).toBeUndefined();
+    expect(rules.rules.p2p_signaling.$gameId['.read']).toBeUndefined();
+    expect(rules.rules.p2p_room_index['.read']).toBeUndefined();
+    expect(rules.rules.p2p_room_index.$gameId['.read']).toBe('auth != null');
   });
 
   it('public/changelog/archive.json exists and contains archived changelog entries', () => {

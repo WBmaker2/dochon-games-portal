@@ -24,6 +24,7 @@ export default [
         performance: 'readonly',
         fetch: 'readonly',
         EventSource: 'readonly',
+        AbortSignal: 'readonly',
         URL: 'readonly',
         URLSearchParams: 'readonly',
         Image: 'readonly',

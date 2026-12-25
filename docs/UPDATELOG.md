@@ -1,5 +1,10 @@
 # 업데이트 내역
 
+## 2026-12-25
+- 5종 멀티플레이 게임의 연결 정보를 방장과 해당 참가자만 읽도록 바꾸고, 방 목록·입장 확인은 연결 정보가 없는 `p2p_room_index`만 사용하도록 정리했어요.
+- 익명 로그인(`getAnonymousAuth`)으로 방장·참가자를 구분하고, 점수 등록에도 적용했어요. 설정 방법은 `docs/ANONYMOUS_AUTH_SETUP.md`에 있어요.
+- 데이터베이스 규칙 시험(`npm run test:rules`)을 CI에 추가하고, 익명 로그인이 준비되지 않으면 규칙 배포가 멈추도록 했어요.
+
 ## 2026-12-20 (v1.62.0)
 - 잠재 런타임 오류 4종을 수정했어요: `magicLogic.js` 중복 메서드 제거, 5종 멀티플레이 `*Network.js` 비동기 Promise executor 정비, `MicroKartGame.jsx`·`SchoolTagGame.jsx` `useScoreSubmit` 상태 동기화, `brickBreakerPhysics.js`·`fruitMergePhysics.js` `case` 블록 스코프 보강.
 - 공룡 달리기(`public/assets/dino/`) 스프라이트 7종을 WebP로 전환하고 `DinoGame.jsx` 경로를 갱신해 용량을 절감했으며, `vite.config.js`에 `changelog/*.json` Workbox 캐싱(`StaleWhileRevalidate`)을 추가했어요.
