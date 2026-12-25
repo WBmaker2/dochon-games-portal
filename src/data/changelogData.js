@@ -3,10 +3,29 @@
 
 export const CHANGELOG_DATA = [
   {
+    "version": "v1.63.0",
+    "date": "2026-12-25",
+    "title": "🔒 친구와 함께하는 게임의 개인정보 보호 강화",
+    "badge": "LATEST",
+    "badgeColor": "emerald",
+    "items": [
+      {
+        "tag": "PRIVACY",
+        "tagColor": "emerald",
+        "text": "[함께하는 게임 보호] 5종 멀티플레이 게임의 연결 정보를 방장과 해당 참가자만 볼 수 있도록 바꾸고, 연결이 끝난 정보와 오래된 방은 자동으로 정리합니다"
+      },
+      {
+        "tag": "LEADERBOARD",
+        "tagColor": "blue",
+        "text": "[점수 등록 보호] 명예의 전당 점수 등록 과정을 더 안전하게 개선했습니다. 이름 입력 등 사용 방법은 그대로입니다"
+      }
+    ]
+  },
+  {
     "version": "v1.62.0",
     "date": "2026-12-20",
     "title": "🛡️ 게임 안정성·코드 품질 대폭 개선 · 공룡 달리기 WebP 경량화 · 멀티플레이 연결 복원력 고도화",
-    "badge": "LATEST",
+    "badge": "UPDATE",
     "badgeColor": "emerald",
     "items": [
       {
@@ -326,4 +345,4 @@ export const CHANGELOG_DATA = [
 export const CHANGELOG_ARCHIVE_COUNT = 132;
 
 export const getLatestVersion = () => CHANGELOG_DATA[0]?.version || 'v1.0.0';
-export const getLatestDate = () => CHANGELOG_DATA[0]?.date || '2026-12-19';
+export const getLatestDate = () => CHANGELOG_DATA[0]?.date || '2026-12-25';

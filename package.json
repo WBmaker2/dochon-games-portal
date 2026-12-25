@@ -12,6 +12,7 @@
     "lint": "eslint src",
     "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"index.html\"",
     "test": "vitest run --passWithNoTests",
+    "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --only database --project demo-dochon \"vitest run --config vitest.rules.config.js\"",
     "test:e2e": "node scripts/e2e-smoke.mjs"
   },
   "dependencies": {

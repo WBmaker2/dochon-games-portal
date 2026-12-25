@@ -36,4 +36,6 @@ npm run deploy   # 빌드 후 GitHub Pages로 배포
 - 교사 관리자 인증은 Firebase Auth REST(`VITE_FIREBASE_API_KEY`, `.env.example` 참고, `.env`는 커밋 금지)와 RTDB `/admins/<UID>: true` 권한으로 제어됩니다.
 - DB 접근 규칙: [`database.rules.json`](./database.rules.json)
   - 배포 명령: `firebase deploy --only database --project dochon-games-portal-bbdbc`
-  - 읽기 공개, 쓰기는 점수 향상/형식 검증(또는 인증된 관리자)만 허용, `score`/`timestamp`/`status`/`heartbeat` 인덱스 포함
+  - 명예의 전당은 읽기 공개, 쓰기는 익명 로그인 후 점수 향상/형식 검증을 통과한 경우(또는 인증된 관리자)만 허용
+  - 함께하는 게임의 연결 정보는 방장과 해당 참가자만 읽을 수 있음 ([설정 방법](./docs/ANONYMOUS_AUTH_SETUP.md), 시험: `npm run test:rules`)
+  - `score`/`timestamp`/`status`/`heartbeat` 인덱스 포함

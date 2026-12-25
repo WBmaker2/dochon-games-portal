@@ -27,7 +27,7 @@ describe('FirebaseSignaling', () => {
     const activeRoomFetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        host: { name: '기존방장' },
+        hostName: '기존방장',
         status: 'lobby',
         heartbeat: now - 3000
       })
@@ -55,71 +55,59 @@ describe('FirebaseSignaling', () => {
     sig.cleanup();
   });
 
-  it('listRooms prefers lightweight p2p_room_index and falls back to signaling node', async () => {
-    const now = 1_700_000_000_000;
-    // 1. Lightweight index hit
-    vi.stubGlobal('fetch', vi.fn(async (url) => {
-      if (url.includes('/p2p_room_index/')) {
-        return {
-          ok: true,
-          json: async () => ({
-            '4444': { hostName: '방장인덱스', status: 'lobby', guestCount: 2, spectatorCount: 1, heartbeat: now - 1000 }
-          })
-        };
-      }
-      return { ok: true, json: async () => null };
+  it('listRooms and checkRoom read the room index only, never the signaling tree', async () => {
+    const now = Date.now();
+    const entry = { hostName: '방장인덱스', status: 'lobby', guestCount: 2, spectatorCount: 1, heartbeat: now - 1000 };
+    const fetchMock = vi.fn(async (url) => ({
+      ok: true,
+      json: async () => (url.endsWith('/snowball.json') ? { '4444': entry } : entry)
     }));
+    vi.stubGlobal('fetch', fetchMock);
 
     const sig = new FirebaseSignaling('snowball');
-    const indexed = await sig.listRooms(now);
-    expect(indexed).toEqual([
+    expect(await sig.listRooms(now)).toEqual([
       { code: '4444', hostName: '방장인덱스', guestCount: 2, spectatorCount: 1, heartbeat: now - 1000 }
     ]);
-
-    // 2. Fallback to signaling node when index is empty
-    vi.stubGlobal('fetch', vi.fn(async (url) => {
-      if (url.includes('/p2p_room_index/')) {
-        return { ok: true, json: async () => null };
-      }
-      return {
-        ok: true,
-        json: async () => ({
-          '1111': {
-            host: { name: '방장A', createdAt: now - 5000 },
-            status: 'lobby',
-            heartbeat: now - 2000,
-            guests: {
-              g1: { name: '친구1' },
-              g2: { name: '관전자', spectator: true }
-            }
-          },
-          '2222': {
-            host: { name: '방장B', createdAt: now - 60000 },
-            status: 'lobby',
-            heartbeat: now - 50000
-          },
-          '3333': {
-            host: { name: '방장C', createdAt: now - 5000 },
-            status: 'playing',
-            heartbeat: now - 1000
-          }
-        })
-      };
-    }));
-
-    const rooms = await sig.listRooms(now);
-    expect(rooms).toEqual([
-      {
-        code: '1111',
-        hostName: '방장A',
-        guestCount: 1,
-        spectatorCount: 1,
-        heartbeat: now - 2000
-      }
-    ]);
+    expect((await sig.checkRoom('4444')).host.name).toBe('방장인덱스');
+    fetchMock.mock.calls.forEach(([url]) => expect(url).toContain('/p2p_room_index/'));
   });
 
-  it('pauses fallback polling once SSE stream opens and resumes on error', () => {
+  it('reopens the live stream with a fresh token when the old one expires', async () => {
+    const urls = [];
+    let latest;
+    class FakeEventSource {
+      constructor(url) {
+        urls.push(url);
+        this.listeners = {};
+        latest = this;
+      }
+      addEventListener(type, fn) {
+        this.listeners[type] = fn;
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let n = 0;
+    const sig = new FirebaseSignaling('snowball', { auth: async () => ({ uid: 'u', idToken: `tok${(n += 1)}` }) });
+    sig.listenForGuests('1234', () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    latest.listeners.auth_revoked();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(urls.map((u) => new URL(u).searchParams.get('auth'))).toEqual(['tok1', 'tok2']);
+    sig.cleanup();
+  });
+
+  it('does not open a stream that was cancelled while signing in', async () => {
+    const EventSourceSpy = vi.fn();
+    vi.stubGlobal('EventSource', EventSourceSpy);
+    const sig = new FirebaseSignaling('snowball');
+    sig.listenForGuests('1234', () => {});
+    sig.cleanup();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(EventSourceSpy).not.toHaveBeenCalled();
+  });
+
+  it('pauses fallback polling once SSE stream opens and resumes on error', async () => {
     const createdEs = [];
     class FakeEventSource {
       constructor(url) {
@@ -141,6 +129,7 @@ describe('FirebaseSignaling', () => {
     expect(sig.pollTimers.has('relay_bcast_1234')).toBe(true);
 
     // Simulate SSE open -> polling stops
+    await vi.advanceTimersByTimeAsync(0);
     createdEs[0].onopen();
     expect(sig.pollTimers.has('relay_bcast_1234')).toBe(false);
 
@@ -148,6 +137,19 @@ describe('FirebaseSignaling', () => {
     createdEs[0].onerror();
     expect(sig.pollTimers.has('relay_bcast_1234')).toBe(true);
 
+    sig.cleanup();
+  });
+
+  it('stops asking once access to a closed room is lost', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => null })
+      .mockResolvedValue({ ok: false, status: 401 });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('EventSource', undefined);
+    const sig = new FirebaseSignaling('snowball', { auth: async () => ({ uid: 'u', idToken: 't' }) });
+    sig.listenForGuestCandidates('1234', 'g_1', () => {});
+    await vi.advanceTimersByTimeAsync(12000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     sig.cleanup();
   });
 
