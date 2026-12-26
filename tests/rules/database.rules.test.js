@@ -197,11 +197,17 @@ describe('leaderboards and admins', () => {
   });
 
   it('only admins can lower or delete a score', async () => {
-    await owner.put('admins/teacher-uid', true);
+    await owner.put('admins/teacher,a@dc,es,kr', true);
     await owner.put('leaderboards/pacman/e1', entry);
-    const teacher = db('teacher-uid', { email: 'teacher@example.com', email_verified: false });
+    const teacher = db('teacher-uid', { email: 'teacher.a@dc.es.kr' });
     expect((await teacher.get('leaderboards')).ok).toBe(true);
     expect((await teacher.patch('leaderboards/pacman/e1', { score: 200 })).ok).toBe(true);
+    expect((await teacher.patch('leaderboards/pacman/e1', { name: '새이름' })).ok).toBe(true);
+    const unverified = db('fake', { email: 'teacher.a@dc.es.kr', email_verified: false });
+    for (const user of [guest, unverified]) {
+      expect((await user.patch('leaderboards/pacman/e1', { score: 150 })).status).toBe(401);
+      expect((await user.remove('leaderboards/pacman/e1')).status).toBe(401);
+    }
     expect((await teacher.remove('leaderboards/pacman/e1')).ok).toBe(true);
   });
 
@@ -228,9 +234,12 @@ describe('leaderboards and admins', () => {
   });
 
   it('the admin list is not visible to students', async () => {
-    await owner.put('admins/teacher-uid', true);
+    await owner.put('admins/teacher,a@dc,es,kr', true);
     expect((await guest.get('admins')).status).toBe(401);
-    expect((await db('teacher-uid').get('admins/teacher-uid')).data).toBe(true);
+    expect((await guest.get('admins/teacher,a@dc,es,kr')).status).toBe(401);
+    expect((await guest.put('admins/guest-uid@dc,es,kr', true)).status).toBe(401);
+    expect((await guest.get('admins/guest-uid@dc,es,kr')).data).toBeNull();
+    expect((await db('teacher-uid', { email: 'teacher.a@dc.es.kr' }).get('admins/teacher,a@dc,es,kr')).data).toBe(true);
   });
 });
 

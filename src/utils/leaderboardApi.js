@@ -4,7 +4,8 @@
 import { getPlayerAuth } from './schoolAuth';
 
 // Public Cloud Realtime Database Endpoint for Dochon Elementary School
-const DB_API_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards';
+const DB_ROOT_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_API_URL = `${DB_ROOT_URL}/leaderboards`;
 const PENDING_SCORES_KEY = 'dochon_pending_scores';
 const LEADERBOARD_CACHE_TTL_MS = 30000;
 
@@ -426,9 +427,26 @@ export async function submitScoreToDB(gameKey, name, score) {
 }
 
 /**
- * Update an existing score record in the Cloud DB (Admin Feature, requires Firebase Auth idToken)
+ * Whether the signed-in account may edit and delete records. Admins are listed in the
+ * database under /admins/<email with every dot written as a comma>.
  */
-export async function updateScoreInDB(gameKey, id, name, score, authToken = '') {
+export async function isLeaderboardAdmin() {
+  const player = await getPlayerAuth();
+  if (!player) return false;
+  try {
+    const key = encodeURIComponent(player.email.toLowerCase().replaceAll('.', ','));
+    const res = await fetch(withAuth(`${DB_ROOT_URL}/admins/${key}.json`, player.idToken));
+    return res.ok && (await res.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Update an existing score record in the Cloud DB (admins only)
+ */
+export async function updateScoreInDB(gameKey, id, name, score) {
+  const authToken = (await getPlayerAuth())?.idToken;
   const updatedName = sanitizePlayerName(name);
   const updatedScore = Number(score) || 0;
   let cloudOk = false;
@@ -469,7 +487,7 @@ export async function updateScoreInDB(gameKey, id, name, score, authToken = '') 
     console.error('[Backend DB] Failed to update score in Cloud Database:', err);
   }
 
-  if (authToken && !cloudOk) {
+  if (!cloudOk) {
     return false;
   }
 
@@ -492,9 +510,10 @@ export async function updateScoreInDB(gameKey, id, name, score, authToken = '') 
 }
 
 /**
- * Delete a score record from the Cloud DB (Admin Feature, requires Firebase Auth idToken)
+ * Delete a score record from the Cloud DB (admins only)
  */
-export async function deleteScoreFromDB(gameKey, id, authToken = '') {
+export async function deleteScoreFromDB(gameKey, id) {
+  const authToken = (await getPlayerAuth())?.idToken;
   let cloudOk = false;
 
   // 1. Delete from Cloud DB first
@@ -509,7 +528,7 @@ export async function deleteScoreFromDB(gameKey, id, authToken = '') {
     console.error('[Backend DB] Failed to delete score from Cloud Database:', err);
   }
 
-  if (authToken && !cloudOk) {
+  if (!cloudOk) {
     return false;
   }
 

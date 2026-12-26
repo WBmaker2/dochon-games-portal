@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { getLeaderboardFromDB, filterLeaderboardByPeriod, updateScoreInDB, deleteScoreFromDB, deduplicateLeaderboard } from '../utils/leaderboardApi';
+import { getLeaderboardFromDB, filterLeaderboardByPeriod, updateScoreInDB, deleteScoreFromDB, isLeaderboardAdmin, deduplicateLeaderboard } from '../utils/leaderboardApi';
 import { getProfileName } from '../utils/profile';
-import {
-  getStoredAdminSession,
-  signInAdminWithEmail,
-  clearAdminSession
-} from '../utils/firebaseAuth';
 import { PLAYABLE_GAMES } from '../data/gamesData';
-import LeaderboardAdminAuthModal from './LeaderboardAdminAuthModal';
 import { Trophy, X, Crown, Medal, Zap, RefreshCw, Sparkles, Star, Heart, Edit2, Trash2, ShieldAlert } from 'lucide-react';
 
 const PERIOD_TABS = [
@@ -23,14 +17,8 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Firebase Auth Admin Mode States
-  const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
-  const isAdminMode = Boolean(adminSession?.idToken);
-  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
-  const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(false);
   const [adminActionError, setAdminActionError] = useState('');
 
   // Inline Edit State
@@ -41,9 +29,19 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
   useEffect(() => {
     if (isOpen && activeTab) {
       setCurrentTab(activeTab);
-      setAdminSession(getStoredAdminSession());
     }
   }, [isOpen, activeTab]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let active = true;
+    isLeaderboardAdmin().then((result) => {
+      if (active) setIsAdmin(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   const loadScores = useCallback(async (tabToFetch = currentTab, showLoading = true, forceRefresh = false) => {
     if (showLoading) setLoading(true);
@@ -67,34 +65,8 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
     }
   }, [isOpen, currentTab, loadScores]);
 
-  // Trigger on Left Trophy Circle
-  const handleTrophyClick = () => {
-    if (isAdminMode) return;
-    setPasswordInput('');
-    setAuthError('');
-    setShowAuthPrompt(true);
-  };
-
-  const handleAdminSignIn = async (e) => {
-    e.preventDefault();
-    setAuthError('');
-    setAuthLoading(true);
-    try {
-      const session = await signInAdminWithEmail(emailInput, passwordInput);
-      setAdminSession(session);
-      setShowAuthPrompt(false);
-      setPasswordInput('');
-      setAdminActionError('');
-    } catch (err) {
-      setAuthError(err?.message || '인증에 실패했습니다.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleAdminLogout = () => {
-    clearAdminSession();
-    setAdminSession(null);
+  const exitAdminMode = () => {
+    setIsAdminMode(false);
     setEditingId(null);
     setAdminActionError('');
   };
@@ -114,15 +86,15 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
 
   const saveEditing = async (id, e) => {
     if (e) e.preventDefault();
-    if (!editName.trim() || Number.isNaN(Number(editScore)) || !adminSession?.idToken) return;
+    if (!editName.trim() || Number.isNaN(Number(editScore))) return;
 
     const updatedName = editName.trim();
     const updatedScore = Number(editScore);
     setAdminActionError('');
 
-    const ok = await updateScoreInDB(currentTab, id, updatedName, updatedScore, adminSession.idToken);
+    const ok = await updateScoreInDB(currentTab, id, updatedName, updatedScore);
     if (!ok) {
-      setAdminActionError('수정 권한이 없거나 세션이 만료되었습니다. Firebase /admins/<UID> 권한을 확인하세요.');
+      setAdminActionError('수정하지 못했습니다. 인터넷 연결과 관리자 등록을 확인해 주세요.');
       return;
     }
 
@@ -136,15 +108,14 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
 
   const handleDelete = async (id, name, e) => {
     if (e) e.preventDefault();
-    if (!adminSession?.idToken) return;
     if (!window.confirm(`[관리자 경고] '${name}' 학생의 기록을 정말 삭제하시겠습니까?\n삭제된 데이터는 Cloud DB에서 영구 삭제됩니다.`)) {
       return;
     }
 
     setAdminActionError('');
-    const ok = await deleteScoreFromDB(currentTab, id, adminSession.idToken);
+    const ok = await deleteScoreFromDB(currentTab, id);
     if (!ok) {
-      setAdminActionError('삭제 권한이 없거나 세션이 만료되었습니다. Firebase /admins/<UID> 권한을 확인하세요.');
+      setAdminActionError('삭제하지 못했습니다. 인터넷 연결과 관리자 등록을 확인해 주세요.');
       return;
     }
 
@@ -185,10 +156,8 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
           {/* Main Title Row: Left Trophy Circle | Title | Right Sparkle Circle */}
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '10px', width: '100%' }}>
             
-            {/* 🏆 Seamless Secret Hidden Trophy Graphic (Pastel Circle Background) */}
+            {/* 🏆 Trophy Graphic (Pastel Circle Background) */}
             <div
-              onClick={handleTrophyClick}
-              className="secret-admin-trigger"
               style={{
                 width: '38px',
                 height: '38px',
@@ -276,6 +245,25 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
             </span>
           </div>
 
+          {isAdmin && !isAdminMode && (
+            <button
+              type="button"
+              onClick={() => setIsAdminMode(true)}
+              style={{
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                border: '1px solid #F87171',
+                color: '#FECACA',
+                fontSize: '12px',
+                fontWeight: 800
+              }}
+            >
+              <ShieldAlert size={14} aria-hidden="true" />
+              기록 관리하기
+            </button>
+          )}
+
           {/* Admin Mode Active Banner */}
           {isAdminMode && (
             <div style={{
@@ -295,10 +283,10 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
             }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ShieldAlert style={{ width: '16px', height: '16px', color: '#FDE047' }} />
-                🔐 교사 관리자 모드 ({adminSession?.email || '인증됨'})
+                🔐 교사 관리자 모드
               </span>
               <button
-                onClick={handleAdminLogout}
+                onClick={exitAdminMode}
                 style={{
                   backgroundColor: 'rgba(0,0,0,0.4)',
                   color: '#FFFFFF',
@@ -310,7 +298,7 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                   fontWeight: 700
                 }}
               >
-                로그아웃
+                관리 끝내기
               </button>
             </div>
           )}
@@ -573,18 +561,6 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
           <span style={{ fontSize: '11px', fontWeight: 800, color: '#FDE047' }}>도촌초등학교 게임 명예의 전당</span>
         </div>
       </div>
-
-      <LeaderboardAdminAuthModal
-        isOpen={showAuthPrompt}
-        emailInput={emailInput}
-        passwordInput={passwordInput}
-        authError={authError}
-        authLoading={authLoading}
-        onEmailChange={setEmailInput}
-        onPasswordChange={setPasswordInput}
-        onSubmit={handleAdminSignIn}
-        onClose={() => setShowAuthPrompt(false)}
-      />
     </div>
   );
 }
