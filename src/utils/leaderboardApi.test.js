@@ -10,6 +10,7 @@ import {
   flushPendingScores,
   deleteScoreFromDB,
   getLeaderboardFromDB,
+  getAllLeaderboardsFromDB,
   invalidateLeaderboardCache
 } from './leaderboardApi';
 import { getAnonymousAuth } from './firebaseAuth';
@@ -165,5 +166,30 @@ describe('leaderboardApi', () => {
       ['PATCH', expect.stringContaining('/pacman/k1.json?auth=anon_tok')]
     ]);
     getAnonymousAuth.mockResolvedValue(null);
+  });
+
+  it('keeps only well-formed leaderboard fields from the cloud, on screen and in local storage', async () => {
+    const markup = '<b>x</b>';
+    const cloud = {
+      k1: { name: '김도촌', score: 900, date: markup, timestamp: markup, memo: markup, id: markup },
+      k2: { name: '이<b>슬기', score: 800, date: '2026-12-25', timestamp: 5 },
+      k3: { name: '박민준', score: markup, date: { a: 1 } },
+      k4: 'not an entry'
+    };
+    const expected = [
+      { id: 'k1', name: '김도촌', score: 900 },
+      { id: 'k2', name: '이b슬기', score: 800, date: '2026-12-25', timestamp: 5 },
+      { id: 'k3', name: '박민준', score: 0 }
+    ];
+    const stored = () => JSON.parse(localStorage.getItem('dochon_leaderboard_pacman'));
+
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => cloud })));
+    expect(await getLeaderboardFromDB('pacman', { forceRefresh: true })).toEqual(expected);
+    expect(stored()).toEqual(expected);
+
+    localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ pacman: cloud }) })));
+    expect(await getAllLeaderboardsFromDB({ forceRefresh: true })).toEqual({ pacman: expected });
+    expect(stored()).toEqual(expected);
   });
 });

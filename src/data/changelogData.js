@@ -3,10 +3,24 @@
 
 export const CHANGELOG_DATA = [
   {
+    "version": "v1.63.1",
+    "date": "2026-12-26",
+    "title": "🏆 명예의 전당 점수 기록 안정성 개선",
+    "badge": "LATEST",
+    "badgeColor": "emerald",
+    "items": [
+      {
+        "tag": "LEADERBOARD",
+        "tagColor": "blue",
+        "text": "[점수 기록 형식 정리] 명예의 전당에 이름·점수·날짜가 정해진 형식으로만 저장되고 표시되도록 개선했습니다. 점수 등록 방법은 그대로입니다"
+      }
+    ]
+  },
+  {
     "version": "v1.63.0",
     "date": "2026-12-25",
     "title": "🔒 친구와 함께하는 게임의 개인정보 보호 강화",
-    "badge": "LATEST",
+    "badge": "UPDATE",
     "badgeColor": "emerald",
     "items": [
       {

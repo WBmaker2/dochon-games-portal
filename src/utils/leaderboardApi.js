@@ -181,6 +181,22 @@ export function validatePlayerName(rawName) {
 }
 
 /**
+ * Keep only the leaderboard fields the portal uses, each in its expected type.
+ * Other pages on the same site read the locally saved copy, so nothing else may reach it.
+ */
+function normalizeEntry(item) {
+  if (!item || typeof item !== 'object') return null;
+  const name = sanitizePlayerName(typeof item.name === 'string' ? item.name : '');
+  if (!name) return null;
+
+  const entry = { name, score: Number(item.score) || 0 };
+  if (typeof item.id === 'string' || typeof item.id === 'number') entry.id = item.id;
+  if (typeof item.date === 'string' && /^[\d\s.:/TZ-]{1,30}$/.test(item.date)) entry.date = item.date;
+  if (Number.isFinite(item.timestamp)) entry.timestamp = item.timestamp;
+  return entry;
+}
+
+/**
  * Deduplicate leaderboard array by player name, keeping ONLY the single highest score for each unique name.
  */
 export function deduplicateLeaderboard(list) {
@@ -188,27 +204,27 @@ export function deduplicateLeaderboard(list) {
 
   const map = new Map();
 
-  list.forEach(item => {
-    const rawName = String(item.name || '').trim();
-    if (!rawName) return;
+  list.forEach(rawItem => {
+    const item = normalizeEntry(rawItem);
+    if (!item) return;
 
-    const itemScore = Number(item.score) || 0;
+    const { name, score: itemScore } = item;
 
-    if (!map.has(rawName)) {
-      map.set(rawName, { ...item, name: rawName, score: itemScore });
+    if (!map.has(name)) {
+      map.set(name, item);
     } else {
-      const existing = map.get(rawName);
-      const existingScore = Number(existing.score) || 0;
+      const existing = map.get(name);
+      const existingScore = existing.score;
 
       // Keep the entry with the higher score
       if (itemScore > existingScore) {
-        map.set(rawName, { ...item, name: rawName, score: itemScore });
+        map.set(name, item);
       } else if (itemScore === existingScore) {
         // If scores are equal, keep the entry with more recent date/timestamp
         const itemTime = item.timestamp || (item.date ? new Date(item.date).getTime() : 0);
         const existingTime = existing.timestamp || (existing.date ? new Date(existing.date).getTime() : 0);
         if (itemTime >= existingTime) {
-          map.set(rawName, { ...item, name: rawName, score: itemScore });
+          map.set(name, item);
         }
       }
     }
@@ -279,8 +295,8 @@ export async function getLeaderboardFromDB(gameKey = 'pacman', { forceRefresh = 
       if (data) {
         // Firebase returns objects keyed by ID; convert to array
         const list = Object.keys(data).map(key => ({
-          id: key,
-          ...data[key]
+          ...data[key],
+          id: key
         }));
         
         // Deduplicate by Name (keep highest score per unique name)
@@ -331,8 +347,8 @@ export async function getAllLeaderboardsFromDB({ forceRefresh = false } = {}) {
         for (const [gameKey, gameScores] of Object.entries(allData)) {
           if (gameScores && typeof gameScores === 'object') {
             const list = Object.keys(gameScores).map(key => ({
-              id: key,
-              ...gameScores[key]
+              ...gameScores[key],
+              id: key
             }));
             const deduplicatedList = deduplicateLeaderboard(list);
             result[gameKey] = deduplicatedList;
