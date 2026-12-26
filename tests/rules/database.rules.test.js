@@ -202,6 +202,28 @@ describe('leaderboards and admins', () => {
     expect((await teacher.remove('leaderboards/pacman/e1')).ok).toBe(true);
   });
 
+  it.each([
+    ['a date that is not YYYY-MM-DD', { date: '<b>2026-12-25</b>' }],
+    ['a date with extra text after it', { date: '2026-12-25 <b>' }],
+    ['a date that is not text', { date: { a: 1 } }],
+    ['a timestamp that is not a number', { timestamp: '<b>1</b>' }],
+    ['a name with angle brackets', { name: '<b>도촌</b>' }],
+    ['a field the game does not use', { memo: 'x' }],
+    ['nested data under a known field', { score: { a: 500 } }]
+  ])('a score with %s is refused', async (_what, change) => {
+    expect((await guest.post('leaderboards/pacman', { ...entry, ...change })).status).toBe(401);
+    await owner.put('leaderboards/pacman/e1', entry);
+    expect((await guest.patch('leaderboards/pacman/e1', { score: 900, ...change })).status).toBe(401);
+    const [field, value] = Object.entries(change)[0];
+    expect((await guest.put(`leaderboards/pacman/e1/${field}`, value)).status).toBe(401);
+  });
+
+  it('a score saved earlier with extra fields can still be improved', async () => {
+    await owner.put('leaderboards/pacman/e1', { ...entry, date: '2026. 8. 12.', memo: 'x' });
+    const better = { score: 900, date: '2026-12-26', timestamp: 2 };
+    expect((await guest.patch('leaderboards/pacman/e1', better)).ok).toBe(true);
+  });
+
   it('the admin list is not visible to anonymous sign-ins', async () => {
     await owner.put('admins/teacher-uid', true);
     expect((await guest.get('admins')).status).toBe(401);
