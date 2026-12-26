@@ -9,6 +9,7 @@ import {
   getPendingScores,
   flushPendingScores,
   deleteScoreFromDB,
+  isLeaderboardAdmin,
   getLeaderboardFromDB,
   getAllLeaderboardsFromDB,
   invalidateLeaderboardCache
@@ -116,12 +117,27 @@ describe('leaderboardApi', () => {
     const fetchSpy = vi.fn().mockResolvedValue({ ok: false, status: 401 });
     vi.stubGlobal('fetch', fetchSpy);
 
-    const ok = await deleteScoreFromDB('pacman', '-Key123', 'id_token_abc');
+    getPlayerAuth.mockResolvedValueOnce({ uid: 'uid_1', email: 'teacher.a@dc.es.kr', idToken: 'id_token_abc' });
+    const ok = await deleteScoreFromDB('pacman', '-Key123');
     expect(ok).toBe(false);
     expect(fetchSpy).toHaveBeenCalledWith(
       expect.stringContaining('-Key123.json?auth=id_token_abc'),
       expect.objectContaining({ method: 'DELETE' })
     );
+  });
+
+  it('isLeaderboardAdmin looks up the signed-in account only', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => true });
+    vi.stubGlobal('fetch', fetchSpy);
+    expect(await isLeaderboardAdmin()).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    getPlayerAuth.mockResolvedValue({ uid: 'uid_1', email: 'teacher.a@dc.es.kr', idToken: 'tok' });
+    expect(await isLeaderboardAdmin()).toBe(true);
+    expect(decodeURIComponent(fetchSpy.mock.calls[0][0])).toContain('/admins/teacher,a@dc,es,kr.json?auth=tok');
+    fetchSpy.mockResolvedValue({ ok: true, json: async () => null });
+    expect(await isLeaderboardAdmin()).toBe(false);
+    getPlayerAuth.mockResolvedValue(null);
   });
 
   it('caches getLeaderboardFromDB responses within TTL and respects invalidate/forceRefresh', async () => {

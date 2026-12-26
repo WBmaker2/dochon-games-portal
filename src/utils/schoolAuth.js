@@ -3,13 +3,16 @@
 
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { getFirebaseApiKey } from './firebaseAuth';
 import { SCHOOL_EMAIL_DOMAIN, isSchoolAccount } from './schoolAccount';
 
 const AUTH_DOMAIN = 'dochon-games-portal-bbdbc.firebaseapp.com';
 const LEGACY_ANON_SESSION_KEY = 'dochon_anon_auth';
 
 let auth = null;
+
+function getFirebaseApiKey() {
+  return String(import.meta.env.VITE_FIREBASE_API_KEY || '').trim();
+}
 
 function getSchoolAuth() {
   const apiKey = getFirebaseApiKey();
@@ -36,7 +39,7 @@ export const schoolAuthClient = {
 };
 
 /**
- * Identity for database requests: { uid, idToken }, or null when nobody is signed in
+ * Identity for database requests: { uid, email, idToken }, or null when nobody is signed in
  * with a school account. Never throws; callers then send plain requests and the
  * database rules refuse them. The SDK renews the token when it is about to expire.
  */
@@ -47,7 +50,7 @@ export async function getPlayerAuth() {
     await current.authStateReady();
     const user = current.currentUser;
     if (!isSchoolAccount(user)) return null;
-    return { uid: user.uid, idToken: await user.getIdToken() };
+    return { uid: user.uid, email: user.email, idToken: await user.getIdToken() };
   } catch (err) {
     console.warn('[Auth] School sign-in token unavailable:', err.message);
     return null;

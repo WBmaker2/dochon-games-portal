@@ -13,7 +13,13 @@ Firebase 콘솔의 프로젝트 `dochon-games-portal-bbdbc`에서 설정합니�
 
 GitHub Actions 변수 `VITE_FIREBASE_API_KEY`도 필요합니다. 위 설정이 빠지면 사이트와 규칙 배포는 `scripts/check-google-sign-in.mjs`에서 멈추고, 이전 버전이 그대로 유지됩니다. 설정한 뒤 Actions에서 두 배포를 다시 실행하면 됩니다.
 
-배포가 끝나면 익명 로그인은 더 쓰지 않으므로 꺼도 됩니다. 교사 관리자 로그인(이메일/비밀번호)은 계속 사용합니다.
+익명 로그인과 이메일/비밀번호 로그인은 쓰지 않으므로 꺼 둡니다.
+
+## 명예의 전당 관리자
+
+Realtime Database의 `/admins`에 이메일을 키로, `true`(boolean)를 값으로 등록합니다. 이메일의 점은 모두 쉼표로 바꿉니다. 예: `teacher@dc,es,kr: true`
+
+등록된 계정으로 로그인하면 명예의 전당에 **기록 관리하기** 버튼이 보입니다. 저장소가 공개되어 있으므로 실제 관리자 이메일은 코드나 문서에 적지 않습니다.
 
 ## 같은 기기에서 다시 접속할 때
 
@@ -31,7 +37,7 @@ GitHub Actions 변수 `VITE_FIREBASE_API_KEY`도 필요합니다. 위 설정이 
 | 참가자의 연결 정보 (`guests/<id>`, `relays/<id>`) | 방장과 그 참가자 | 방장과 그 참가자 |
 | 방 전체 알림 (`relays/broadcast`) | 방장과 참가자 | 방장 |
 | 열린 방 목록 (`p2p_room_index`) | 학교 계정 | 방장 |
-| 명예의 전당 (`leaderboards`) | 학교 계정, 관리자 | 학교 계정. 낮추기와 삭제는 관리자만 |
+| 명예의 전당 (`leaderboards`) | 학교 계정 | 학교 계정. 낮추기와 삭제는 관리자만 |
 
 ## 규칙 시험
 

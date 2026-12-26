@@ -3,10 +3,24 @@
 
 export const CHANGELOG_DATA = [
   {
+    "version": "v1.64.1",
+    "date": "2026-12-26",
+    "title": "🛠️ 명예의 전당 관리 방법 변경",
+    "badge": "LATEST",
+    "badgeColor": "emerald",
+    "items": [
+      {
+        "tag": "LEADERBOARD",
+        "tagColor": "blue",
+        "text": "[기록 관리] 등록된 선생님은 학교 계정으로 로그인하면 별도 비밀번호 없이 명예의 전당 기록을 관리할 수 있어요"
+      }
+    ]
+  },
+  {
     "version": "v1.64.0",
     "date": "2026-12-26",
     "title": "🏫 학교 계정 로그인 시작",
-    "badge": "LATEST",
+    "badge": "UPDATE",
     "badgeColor": "emerald",
     "items": [
       {
