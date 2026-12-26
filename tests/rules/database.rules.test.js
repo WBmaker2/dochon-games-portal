@@ -182,12 +182,14 @@ describe('relay messages', () => {
 describe('leaderboards and admins', () => {
   const entry = { name: '도촌', score: 500, date: '2026-12-25', timestamp: 1 };
 
-  it('stay readable, but new scores need a sign-in', async () => {
+  it('can be read and added to with a school account only', async () => {
     expect((await nobody.post('leaderboards/pacman', entry)).status).toBe(401);
     const created = await guest.post('leaderboards/pacman', entry);
     expect(created.ok).toBe(true);
     const path = `leaderboards/pacman/${created.data.name}`;
-    expect((await nobody.get('leaderboards')).ok).toBe(true);
+    expect((await guest.get('leaderboards')).ok).toBe(true);
+    expect((await nobody.get('leaderboards')).status).toBe(401);
+    expect((await nobody.get('leaderboards/pacman')).status).toBe(401);
     expect((await nobody.patch(path, { score: 900 })).status).toBe(401);
     expect((await other.patch(path, { score: 900 })).ok).toBe(true);
     expect((await other.patch(path, { score: 200 })).status).toBe(401);
@@ -197,7 +199,8 @@ describe('leaderboards and admins', () => {
   it('only admins can lower or delete a score', async () => {
     await owner.put('admins/teacher-uid', true);
     await owner.put('leaderboards/pacman/e1', entry);
-    const teacher = db('teacher-uid');
+    const teacher = db('teacher-uid', { email: 'teacher@example.com', email_verified: false });
+    expect((await teacher.get('leaderboards')).ok).toBe(true);
     expect((await teacher.patch('leaderboards/pacman/e1', { score: 200 })).ok).toBe(true);
     expect((await teacher.remove('leaderboards/pacman/e1')).ok).toBe(true);
   });
@@ -224,9 +227,36 @@ describe('leaderboards and admins', () => {
     expect((await guest.patch('leaderboards/pacman/e1', better)).ok).toBe(true);
   });
 
-  it('the admin list is not visible to anonymous sign-ins', async () => {
+  it('the admin list is not visible to students', async () => {
     await owner.put('admins/teacher-uid', true);
     expect((await guest.get('admins')).status).toBe(401);
     expect((await db('teacher-uid').get('admins/teacher-uid')).data).toBe(true);
+  });
+});
+
+describe('accounts outside the school', () => {
+  const entry = { name: '도촌', score: 500, date: '2026-12-25', timestamp: 1 };
+
+  it.each([
+    ['anonymous sign-in', { email: undefined, email_verified: undefined }],
+    ['another domain', { email: 'a@gmail.com' }],
+    ['a lookalike domain prefix', { email: 'a@xdc.es.kr' }],
+    ['a school subdomain', { email: 'a@sub.dc.es.kr' }],
+    ['a longer domain', { email: 'a@dc.es.kr.example.com' }],
+    ['a dot replaced by another letter', { email: 'a@dcxes.kr' }],
+    ['two @ signs', { email: 'a@dc.es.kr@dc.es.kr' }],
+    ['an unverified school address', { email_verified: false }]
+  ])('%s cannot use any data', async (_who, claims) => {
+    await owner.put('leaderboards/pacman/e1', entry);
+    await openRoom();
+    const user = db('outsider', claims);
+    expect((await user.get('leaderboards')).status).toBe(401);
+    expect((await user.get('leaderboards/pacman')).status).toBe(401);
+    expect((await user.post('leaderboards/pacman', entry)).status).toBe(401);
+    expect((await user.patch('leaderboards/pacman/e1', { score: 900 })).status).toBe(401);
+    expect((await user.get('p2p_room_index/snowball')).status).toBe(401);
+    expect((await user.put('p2p_signaling/snowball/5678', roomData('outsider'))).status).toBe(401);
+    expect((await user.put(`${ROOM}/owners/g_1`, 'outsider')).status).toBe(401);
+    expect((await user.put(`${ROOM}/members/outsider`, true)).status).toBe(401);
   });
 });

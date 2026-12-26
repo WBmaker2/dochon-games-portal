@@ -8,14 +8,14 @@
 // comes from the lightweight p2p_room_index.
 
 import { buildRoomIndexPayload, parseIndexedRooms } from './signalingRoomIndex';
-import { getAnonymousAuth } from './firebaseAuth';
+import { getPlayerAuth } from './schoolAuth';
 
 const DB_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_signaling';
 const ROOM_INDEX_BASE_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/p2p_room_index';
 const STALE_ROOM_PRUNE_MS = 120000; // 2 minutes inactivity threshold for opportunistic cleanup
 
 export class FirebaseSignaling {
-  constructor(gameId = 'ghoulduel', { auth = getAnonymousAuth } = {}) {
+  constructor(gameId = 'ghoulduel', { auth = getPlayerAuth } = {}) {
     this.gameId = gameId;
     this._auth = auth;
     this._session = null;            // last known { uid, idToken }, for synchronous pagehide use

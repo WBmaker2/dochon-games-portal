@@ -1,7 +1,7 @@
 // Dochon Games Portal - Real-Time Backend Database Service
 // Supports Cloud REST Database (Firebase / Supabase / Custom REST) & Hybrid Offline Sync
 
-import { getAnonymousAuth } from './firebaseAuth';
+import { getPlayerAuth } from './schoolAuth';
 
 // Public Cloud Realtime Database Endpoint for Dochon Elementary School
 const DB_API_URL = 'https://dochon-games-portal-bbdbc-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboards';
@@ -21,6 +21,11 @@ export function invalidateLeaderboardCache(gameKey = '') {
     gameLeaderboardCache.clear();
   }
   allLeaderboardsCache = { data: null, fetchedAt: 0 };
+}
+
+/** GET as the signed-in player; the rules refuse leaderboard reads without a school account. */
+async function fetchAsPlayer(url) {
+  return fetch(withAuth(url, (await getPlayerAuth())?.idToken), { method: 'GET' });
 }
 
 function withAuth(url, authToken = '') {
@@ -71,8 +76,8 @@ export function enqueuePendingScore(item) {
 
 async function pushScoreToCloud(gameKey, newEntry) {
   // Without a token the write is refused by the rules and stays in the offline queue.
-  const authToken = (await getAnonymousAuth())?.idToken;
-  const res = await fetch(`${DB_API_URL}/${gameKey}.json`, { method: 'GET' });
+  const authToken = (await getPlayerAuth())?.idToken;
+  const res = await fetch(withAuth(`${DB_API_URL}/${gameKey}.json`, authToken), { method: 'GET' });
   if (res.ok) {
     const data = await res.json();
     if (data) {
@@ -285,10 +290,7 @@ export async function getLeaderboardFromDB(gameKey = 'pacman', { forceRefresh = 
   }
 
   try {
-    const res = await fetch(`${DB_API_URL}/${gameKey}.json`, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const res = await fetchAsPlayer(`${DB_API_URL}/${gameKey}.json`);
 
     if (res.ok) {
       const data = await res.json();
@@ -335,10 +337,7 @@ export async function getAllLeaderboardsFromDB({ forceRefresh = false } = {}) {
   const result = {};
 
   try {
-    const res = await fetch(`${DB_API_URL}.json`, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const res = await fetchAsPlayer(`${DB_API_URL}.json`);
 
     if (res.ok) {
       const allData = await res.json();
@@ -447,7 +446,7 @@ export async function updateScoreInDB(gameKey, id, name, score, authToken = '') 
       });
       cloudOk = res.ok;
     } else {
-      const getRes = await fetch(`${DB_API_URL}/${gameKey}.json`);
+      const getRes = await fetchAsPlayer(`${DB_API_URL}/${gameKey}.json`);
       if (getRes.ok) {
         const data = await getRes.json();
         if (data) {

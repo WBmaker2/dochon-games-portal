@@ -20,7 +20,8 @@ export default defineConfig({
           'assets/index-*.{js,css}',
           'assets/vendor-*.js',
           'assets/icons-*.js',
-          'assets/confetti-*.js'
+          'assets/confetti-*.js',
+          'assets/firebase-*.js'
         ],
         runtimeCaching: [
           {
@@ -78,7 +79,8 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom'],
           icons: ['lucide-react'],
-          confetti: ['canvas-confetti']
+          confetti: ['canvas-confetti'],
+          firebase: ['firebase/app', 'firebase/auth']
         }
       }
     }
