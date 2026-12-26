@@ -31,13 +31,13 @@ jobs:
           fi
       - name: Validate database.rules.json syntax
         run: node -e "JSON.parse(require('fs').readFileSync('database.rules.json', 'utf8')); console.log('database.rules.json is valid JSON');"
-      # The rules need every player to be signed in anonymously. Publishing them before that
-      # works would stop multiplayer rooms and score saving, so check it first.
-      - name: Check that anonymous sign-in works
+      # The rules accept school Google accounts only. Publishing them before Google sign-in
+      # works would stop multiplayer rooms and the leaderboard, so check it first.
+      - name: Check that Google sign-in is set up
         if: steps.check-secret.outputs.configured == 'true'
         env:
-          FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
-        run: node scripts/check-anonymous-auth.mjs
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
+        run: node scripts/check-google-sign-in.mjs
       - name: Deploy RTDB rules to Firebase
         if: steps.check-secret.outputs.configured == 'true'
         env:

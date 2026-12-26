@@ -23,6 +23,11 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      # Without these settings nobody could get past the login screen, so keep the old version live.
+      - name: Check that Google sign-in is set up
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
+        run: node scripts/check-google-sign-in.mjs
       - run: npm ci --legacy-peer-deps
       - run: npx eslint src --max-warnings=100
       - run: npm test

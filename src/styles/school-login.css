@@ -1,0 +1,111 @@
+.school-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.school-login-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 2px solid rgba(251, 191, 36, 0.5);
+  border-radius: 24px;
+  word-break: keep-all;
+}
+
+.school-login-card img {
+  border-radius: 20px;
+}
+
+.school-login-card h1 {
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+.school-login-card p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #CBD5E1;
+}
+
+.school-login-card .school-login-error {
+  color: #FCA5A5;
+  font-weight: 700;
+}
+
+.school-login-account {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  background: rgba(15, 23, 42, 0.7);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.school-login-account strong {
+  font-size: 1.15rem;
+}
+
+.school-login-account span {
+  font-size: 14px;
+  color: #CBD5E1;
+}
+
+.school-login-primary,
+.school-login-secondary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.school-login-primary {
+  background: #FBBF24;
+  color: #451A03;
+}
+
+.school-login-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--text-main);
+}
+
+.school-account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 12px;
+  background: #0F172A;
+  color: #CBD5E1;
+  font-size: 13px;
+}
+
+.school-account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.school-account-logout {
+  flex-shrink: 0;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9999px;
+  color: #FFFFFF;
+  font-weight: 700;
+}

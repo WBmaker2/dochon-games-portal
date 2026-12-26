@@ -69,7 +69,7 @@ export default function ProfileModal({ isOpen, onClose }) {
               <RefreshCw style={{ width: '16px', height: '16px' }} />
             </button>
           </div>
-          <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>회원 없이 내 이름으로 기록을 모아볼 수 있어요.</p>
+          <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0 }}>내 이름으로 기록을 모아볼 수 있어요.</p>
         </div>
 
         <form onSubmit={handleSave} style={{ display: 'flex', gap: '8px', width: '100%', marginBottom: '14px' }}>

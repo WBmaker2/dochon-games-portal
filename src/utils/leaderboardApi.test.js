@@ -13,9 +13,9 @@ import {
   getAllLeaderboardsFromDB,
   invalidateLeaderboardCache
 } from './leaderboardApi';
-import { getAnonymousAuth } from './firebaseAuth';
+import { getPlayerAuth } from './schoolAuth';
 
-vi.mock('./firebaseAuth', () => ({ getAnonymousAuth: vi.fn(async () => null) }));
+vi.mock('./schoolAuth', () => ({ getPlayerAuth: vi.fn(async () => null) }));
 
 function makeLocalStorageMock() {
   const store = new Map();
@@ -148,8 +148,21 @@ describe('leaderboardApi', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 
-  it('signs new and improved scores with the anonymous player token', async () => {
-    getAnonymousAuth.mockResolvedValue({ uid: 'anon_1', idToken: 'anon_tok' });
+  it('reads leaderboards with the signed-in player token', async () => {
+    getPlayerAuth.mockResolvedValue({ uid: 'uid_1', idToken: 'school_tok' });
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    await getLeaderboardFromDB('pacman', { forceRefresh: true });
+    await getAllLeaderboardsFromDB({ forceRefresh: true });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringContaining('/leaderboards/pacman.json?auth=school_tok'),
+      expect.stringContaining('/leaderboards.json?auth=school_tok')
+    ]);
+    getPlayerAuth.mockResolvedValue(null);
+  });
+
+  it('signs new and improved scores with the signed-in player token', async () => {
+    getPlayerAuth.mockResolvedValue({ uid: 'uid_1', idToken: 'school_tok' });
     const writes = [];
     vi.stubGlobal('fetch', vi.fn(async (url, opts) => {
       if (opts?.method === 'GET') {
@@ -162,10 +175,10 @@ describe('leaderboardApi', () => {
     await submitScoreToDB('pacman', '새학생', 700);
     await submitScoreToDB('pacman', '기존학생', 900);
     expect(writes).toEqual([
-      ['POST', expect.stringContaining('/pacman.json?auth=anon_tok')],
-      ['PATCH', expect.stringContaining('/pacman/k1.json?auth=anon_tok')]
+      ['POST', expect.stringContaining('/pacman.json?auth=school_tok')],
+      ['PATCH', expect.stringContaining('/pacman/k1.json?auth=school_tok')]
     ]);
-    getAnonymousAuth.mockResolvedValue(null);
+    getPlayerAuth.mockResolvedValue(null);
   });
 
   it('keeps only well-formed leaderboard fields from the cloud, on screen and in local storage', async () => {

@@ -3,10 +3,29 @@
 
 export const CHANGELOG_DATA = [
   {
+    "version": "v1.64.0",
+    "date": "2026-12-26",
+    "title": "🏫 학교 계정 로그인 시작",
+    "badge": "LATEST",
+    "badgeColor": "emerald",
+    "items": [
+      {
+        "tag": "LOGIN",
+        "tagColor": "emerald",
+        "text": "[학교 계정 로그인] 학교 Google 계정(@dc.es.kr)으로 로그인해야 들어올 수 있어요. 같은 기기에서 다시 오면 버튼 한 번으로 시작합니다"
+      },
+      {
+        "tag": "PRIVACY",
+        "tagColor": "blue",
+        "text": "[명예의 전당 보호] 명예의 전당은 그대로 유지되고, 우리 학교 계정으로 로그인한 사람만 볼 수 있어요"
+      }
+    ]
+  },
+  {
     "version": "v1.63.1",
     "date": "2026-12-26",
     "title": "🏆 명예의 전당 점수 기록 안정성 개선",
-    "badge": "LATEST",
+    "badge": "UPDATE",
     "badgeColor": "emerald",
     "items": [
       {

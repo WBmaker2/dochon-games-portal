@@ -17,7 +17,9 @@ export function tokenFor(uid, claims = {}) {
     iat,
     exp: iat + 3600,
     auth_time: iat,
-    firebase: { sign_in_provider: 'anonymous', identities: {} },
+    email: `${uid}@dc.es.kr`,
+    email_verified: true,
+    firebase: { sign_in_provider: 'google.com', identities: {} },
     ...claims
   })}.`;
 }

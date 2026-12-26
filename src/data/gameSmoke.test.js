@@ -48,11 +48,11 @@ describe('35-game catalog & runtime safety smoke checks', () => {
     expect(rules.rules.p2p_room_index.$gameId['.indexOn']).toEqual(expect.arrayContaining(['status', 'heartbeat']));
     expect(rules.rules.admins['.write']).toBe(false);
     expect(rules.rules['.read']).toBeUndefined();
-    expect(rules.rules.leaderboards['.read']).toBe(true);
+    expect(rules.rules.leaderboards['.read']).toContain('@dc[.]es[.]kr');
     expect(rules.rules.p2p_signaling['.read']).toBeUndefined();
     expect(rules.rules.p2p_signaling.$gameId['.read']).toBeUndefined();
     expect(rules.rules.p2p_room_index['.read']).toBeUndefined();
-    expect(rules.rules.p2p_room_index.$gameId['.read']).toBe('auth != null');
+    expect(rules.rules.p2p_room_index.$gameId['.read']).toContain('@dc[.]es[.]kr');
   });
 
   it('public/changelog/archive.json exists and contains archived changelog entries', () => {
