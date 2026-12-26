@@ -298,7 +298,7 @@ export default function LeaderboardModal({ isOpen, onClose, activeTab = 'pacman'
                   fontWeight: 700
                 }}
               >
-                로그아웃
+                관리 끝내기
               </button>
             </div>
           )}
